@@ -10,7 +10,17 @@
     <script>
       // One random background photo per visit. Put the file in img/bg/ and add it here.
       // The caption is optional and shows in the bottom corner, e.g. { file: 'tatra.jpg', caption: 'Tatra, 2026' }.
-      const photos = []
+      const photos = [
+        { file: 'curve.jpg' },
+        { file: 'statues.jpg' },
+        { file: 'lights.jpg' },
+        { file: 'water.jpg' },
+        { file: 'fog.jpg' },
+        { file: 'rock.jpg' },
+        { file: 'beams.jpg' },
+        { file: 'mountain.jpg' },
+        { file: 'academy.jpg' },
+      ]
 
       if (photos.length > 0) {
         const { file, caption = '' } = photos[Math.floor(Math.random() * photos.length)]

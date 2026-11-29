@@ -59,6 +59,19 @@ body {
     var(--photo) center / cover;
 }
 
+/* Film grain over the photo, like a scanned negative. A CSS layer instead of grain baked into
+   each JPEG, because baked grain makes every photo several times larger. */
+.has-photo body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: url('img/grain.svg');
+  mix-blend-mode: overlay;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
 main {
   max-width: 34rem;
 }
