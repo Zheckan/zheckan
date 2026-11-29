@@ -6,6 +6,8 @@
   --line: #e7e5e4;
   --sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  /* How strong the film grain over photos is: 0 turns it off. */
+  --grain: 0.25;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -67,8 +69,8 @@ body {
   inset: 0;
   z-index: -1;
   background: url('img/grain.svg');
-  mix-blend-mode: overlay;
-  opacity: 0.5;
+  mix-blend-mode: soft-light;
+  opacity: var(--grain);
   pointer-events: none;
 }
 
