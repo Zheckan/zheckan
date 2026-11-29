@@ -14,10 +14,19 @@ permissions:
 
 jobs:
   label:
-    name: Label
-    runs-on: ubuntu-latest
+    name: Polonius
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      # Labels show as Polonius once his app exists, and as github-actions until then.
+      - id: polonius
+        if: vars.POLONIUS_CLIENT_ID != ''
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.POLONIUS_CLIENT_ID }}
+          private-key: ${{ secrets.POLONIUS_PRIVATE_KEY }}
+          permission-issues: write
+          permission-pull-requests: write
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
@@ -26,4 +35,4 @@ jobs:
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_AI_ACCOUNT_ID }}
           CLOUDFLARE_AI_TOKEN: ${{ secrets.CLOUDFLARE_AI_TOKEN }}
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.polonius.outputs.token || github.token }}
