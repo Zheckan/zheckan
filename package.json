@@ -1,0 +1,13 @@
+{
+  "name": "zheckan",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.js",
+    "preview": "node build.js --drafts && npx --yes serve dist",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "marked": "18.3.0"
+  }
+}

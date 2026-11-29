@@ -1,0 +1,145 @@
+// Builds the site into dist/, which is what gets deployed.
+//
+// To write a post, make posts/<slug>/index.md, where <slug> becomes the address /blog/<slug>/:
+//
+//   ---
+//   title: What I took home from WAWTech
+//   date: 2026-11-20
+//   description: One line for search results and the feed. Optional.
+//   draft: true
+//   ---
+//
+//   The text, in markdown. ![The main stage](stage.jpg)
+//
+// Images and other files go in the same folder as the post. A post with `draft: true` is left
+// out of the build. `npm run preview` builds with drafts and serves the result locally.
+import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { marked } from 'marked'
+
+// The address the site lives at. The feed needs full links, because readers open them outside the site.
+const SITE_URL = 'https://zheckan.pages.dev'
+const STATIC_FILES = ['index.html', '404.html', 'style.css', 'favicon.svg', 'img']
+const HOMEPAGE_POSTS = 5
+const LIST_MARKERS = /(<!-- posts:start -->)[\s\S]*?(<!-- posts:end -->)/
+
+export function parsePost(source, file) {
+  const match = source.replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/)
+  if (!match) throw new Error(`${file}: start the file with frontmatter between two --- lines`)
+
+  const meta = {}
+  for (const line of match[1].split('\n')) {
+    const colon = line.indexOf(':')
+    if (colon === -1) continue
+    meta[line.slice(0, colon).trim()] = line
+      .slice(colon + 1)
+      .trim()
+      .replace(/^(['"])(.*)\1$/, '$2')
+  }
+
+  if (!meta.title) throw new Error(`${file}: the frontmatter needs a title`)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(meta.date ?? '')) {
+    throw new Error(`${file}: the frontmatter needs a date written as YYYY-MM-DD`)
+  }
+  return { title: meta.title, date: meta.date, description: meta.description ?? '', draft: meta.draft === 'true', body: match[2] }
+}
+
+export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } = {}) {
+  const out = join(root, 'dist')
+  await rm(out, { recursive: true, force: true })
+  await mkdir(out)
+  for (const file of STATIC_FILES) await cp(join(root, file), join(out, file), { recursive: true })
+
+  const template = await readFile(join(root, 'template.html'), 'utf8')
+  const posts = (await readPosts(join(root, 'posts')))
+    .filter((post) => drafts || !post.draft)
+    .sort((a, b) => b.date.localeCompare(a.date))
+
+  for (const post of posts) {
+    const dir = join(out, 'blog', post.slug)
+    await cp(post.dir, dir, { recursive: true, filter: (path) => !path.endsWith('.md') })
+    const html = fill(template, {
+      title: escape(post.title),
+      description: escape(post.description || post.title),
+      meta: `<p class="date"><time datetime="${post.date}">${longDate(post.date)}</time></p>`,
+      content: `<div class="prose">${marked.parse(post.body)}</div>`,
+    })
+    await writeFile(join(dir, 'index.html'), html)
+  }
+
+  const blogIndex = fill(template, {
+    title: 'Writing',
+    description: 'Writing by Yevhenii Zhaivoronok.',
+    meta: '',
+    content: list(posts),
+  })
+  await mkdir(join(out, 'blog'), { recursive: true })
+  await writeFile(join(out, 'blog', 'index.html'), blogIndex)
+
+  // The homepage keeps its hand-written placeholder until there is something to list.
+  if (posts.length > 0) {
+    const homepage = await readFile(join(out, 'index.html'), 'utf8')
+    let latest = list(posts.slice(0, HOMEPAGE_POSTS))
+    if (posts.length > HOMEPAGE_POSTS) latest += '\n<p class="more"><a href="/blog/">All writing</a></p>'
+    await writeFile(join(out, 'index.html'), homepage.replace(LIST_MARKERS, (_, start, end) => `${start}\n${latest}\n${end}`))
+  }
+
+  await writeFile(join(out, 'rss.xml'), feed(posts, siteUrl))
+  return posts
+}
+
+async function readPosts(dir) {
+  const entries = await readdir(dir, { withFileTypes: true }).catch(() => [])
+  return Promise.all(
+    entries
+      .filter((entry) => entry.isDirectory())
+      .map(async ({ name }) => {
+        const file = join(dir, name, 'index.md')
+        return { ...parsePost(await readFile(file, 'utf8'), file), slug: name, dir: join(dir, name) }
+      }),
+  )
+}
+
+function list(posts) {
+  const items = posts.map(
+    (post) => `  <li><time datetime="${post.date}">${post.date}</time><a href="/blog/${post.slug}/">${escape(post.title)}</a></li>`,
+  )
+  return `<ul class="posts">\n${items.join('\n')}\n</ul>`
+}
+
+function feed(posts, siteUrl) {
+  const items = posts.map((post) => {
+    const url = `${siteUrl}/blog/${post.slug}/`
+    return `    <item>
+      <title>${escape(post.title)}</title>
+      <link>${url}</link>
+      <guid>${url}</guid>
+      <pubDate>${new Date(`${post.date}T00:00:00Z`).toUTCString()}</pubDate>
+      <description>${escape(post.description)}</description>
+    </item>`
+  })
+  return `<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Yevhenii Zhaivoronok</title>
+    <link>${siteUrl}/</link>
+    <description>Writing by Yevhenii Zhaivoronok.</description>
+${items.join('\n')}
+  </channel>
+</rss>
+`
+}
+
+// A function replacement, so a $ in a post is not read as a replacement pattern.
+const fill = (template, values) => template.replace(/\{\{(\w+)\}\}/g, (_, key) => values[key] ?? '')
+
+const escape = (text) =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+const longDate = (date) =>
+  new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+
+if (import.meta.main) {
+  const posts = await build({ drafts: process.argv.includes('--drafts') })
+  console.log(`Built dist/ with ${posts.length} post${posts.length === 1 ? '' : 's'}.`)
+}
