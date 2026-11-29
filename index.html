@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Zheckan</title>
+    <meta name="description" content="Zheckan's projects and writing." />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <script>
+      // One random background photo per visit. Put the file in img/bg/ and add it here.
+      // The caption is optional and shows in the bottom corner, e.g. { file: 'tatra.jpg', caption: 'Tatra, 2026' }.
+      const photos = []
+
+      if (photos.length > 0) {
+        const { file, caption = '' } = photos[Math.floor(Math.random() * photos.length)]
+        const root = document.documentElement
+        root.classList.add('has-photo')
+        root.style.setProperty('--photo', `url('img/bg/${file}')`)
+        root.style.setProperty('--caption', JSON.stringify(caption))
+      }
+    </script>
+  </head>
+  <body>
+    <main>
+      <h1>Zheckan</h1>
+      <p class="intro">One line about who you are and what you build.</p>
+
+      <nav class="links" aria-label="Links">
+        <a href="https://github.com/Zheckan">GitHub</a>
+        <a href="https://www.instagram.com/zheckan/">Instagram</a>
+        <!-- Add email, LinkedIn or X here. -->
+      </nav>
+
+      <section class="writing" aria-labelledby="writing">
+        <h2 id="writing">Writing</h2>
+        <!-- The blog build replaces everything between these markers. -->
+        <!-- posts:start -->
+        <ul class="posts">
+          <li><time>Soon</time><span>WAWTech 2026</span></li>
+        </ul>
+        <!-- posts:end -->
+      </section>
+    </main>
+
+    <footer>Built as simply as possible.</footer>
+  </body>
+</html>
