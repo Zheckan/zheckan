@@ -50,6 +50,7 @@ body {
   background: #0c0a09;
   /* A tight shadow keeps letter edges crisp on light areas, and a wide one darkens the area around them. */
   text-shadow:
+    0 0 3px rgb(0 0 0 / 0.6),
     0 1px 2px rgb(0 0 0 / 0.5),
     0 2px 18px rgb(0 0 0 / 0.45);
 }
@@ -61,7 +62,7 @@ body {
   z-index: -1;
   background:
     /* Darkens the bottom-left corner where the text sits, so it reads on white sky as well as on black. */
-    radial-gradient(ellipse 75% 65% at 0% 100%, rgb(0 0 0 / 0.6), transparent 75%),
+    radial-gradient(ellipse 85% 75% at 0% 100%, rgb(0 0 0 / 0.7), transparent 75%),
     linear-gradient(to top, rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.35) 40%, rgb(0 0 0 / 0.05) 75%),
     var(--photo) center / cover;
 }
@@ -85,8 +86,7 @@ main {
 
 .nick {
   margin-bottom: 0.75rem;
-  color: var(--muted);
-  font: 500 0.85rem/1 var(--mono);
+  font: 600 1rem/1 var(--mono);
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -131,7 +131,7 @@ a:hover {
 h2 {
   margin-bottom: 0.5rem;
   color: var(--muted);
-  font: 500 0.8rem/1 var(--mono);
+  font: 600 0.8rem/1 var(--mono);
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -153,7 +153,7 @@ time {
   flex: none;
   min-width: 6.5rem;
   color: var(--muted);
-  font: 0.85rem var(--mono);
+  font: 500 0.85rem var(--mono);
   font-variant-numeric: tabular-nums;
 }
 
