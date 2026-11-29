@@ -1,4 +1,4 @@
-// Run with `npm test`. Builds a small fake site in a temporary folder and checks what lands in dist/.
+// Run with `pnpm test`. Builds a small fake site in a temporary folder and checks what lands in dist/.
 import assert from 'node:assert/strict'
 import { cp, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'

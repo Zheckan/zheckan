@@ -1,6 +1,7 @@
 // Builds the site into dist/, which is what gets deployed.
 //
-// To write a post, make posts/<slug>/index.md, where <slug> becomes the address /blog/<slug>/:
+// To write a post, run `pnpm new "Post title"`. It makes posts/<slug>/index.md from posts/template.md,
+// and <slug> becomes the address /blog/<slug>/. A post looks like this:
 //
 //   ---
 //   title: What I took home from WAWTech
@@ -12,7 +13,7 @@
 //   The text, in markdown. ![The main stage](stage.jpg)
 //
 // Images and other files go in the same folder as the post. A post with `draft: true` is left
-// out of the build. `npm run preview` builds with drafts and serves the result locally.
+// out of the build. `pnpm preview` serves the site with drafts and rebuilds it on every refresh.
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { marked } from 'marked'

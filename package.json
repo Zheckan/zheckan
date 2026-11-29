@@ -2,9 +2,11 @@
   "name": "zheckan",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@10.18.2",
   "scripts": {
+    "new": "node scripts/new-post.js",
+    "preview": "node scripts/preview.js",
     "build": "node build.js",
-    "preview": "node build.js --drafts && npx --yes serve dist",
     "test": "node --test"
   },
   "dependencies": {
