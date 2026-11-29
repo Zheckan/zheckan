@@ -157,15 +157,12 @@ time {
   font-variant-numeric: tabular-nums;
 }
 
-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.5rem 2rem;
+/* The optional photo caption, in the bottom-right corner. */
+.has-photo main::after {
+  content: var(--caption, '');
+  position: fixed;
+  right: clamp(16px, 6vw, 72px);
+  bottom: clamp(16px, 4vw, 40px);
   color: var(--muted);
   font: 0.8rem var(--mono);
-}
-
-.has-photo footer::after {
-  content: var(--caption, '');
 }
