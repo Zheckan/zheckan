@@ -1,0 +1,15 @@
+{
+  "type": {
+    "bug": "Something that worked, or should work, is broken or wrong.",
+    "enhancement": "A new feature, or a change to how an existing feature works.",
+    "documentation": "Only docs, comments, or other writing change.",
+    "performance": "Something is too slow or uses too much memory.",
+    "security": "A vulnerability, a leak of data, or a gap in who may do what.",
+    "research": "The result is an answer, such as a comparison, a benchmark, or a choice between tools, not a change to ship.",
+    "tech debt": "Cleanup that keeps behavior the same, such as a refactor, removing dead code, or replacing an old pattern.",
+    "epic": "An umbrella that groups several issues into one larger piece of work."
+  },
+  "impact": {
+    "breaking": "Breaks something people or other code rely on, such as saved data, an API, a URL, or a config format."
+  }
+}
