@@ -1,21 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- A skylark singing in flight, for Zhaivoronok (жайворонок, "skylark"). White bird on a dark tile,
-       with the same film grain as the background photos. Traced with potrace from a generated image;
-       img/logo.svg is the same bird without the tile. -->
-  <filter id="grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-    <feTurbulence type="fractalNoise" baseFrequency="1.8" numOctaves="1" stitchTiles="stitch" />
-    <feColorMatrix type="saturate" values="0" />
-    <!-- Squeeze the noise toward mid-gray, so the grain only nudges the colors instead of washing them out. -->
-    <feComponentTransfer result="noise">
-      <feFuncR type="linear" slope="0.9" intercept="0.05" />
-      <feFuncG type="linear" slope="0.9" intercept="0.05" />
-      <feFuncB type="linear" slope="0.9" intercept="0.05" />
-    </feComponentTransfer>
-    <feBlend in="noise" in2="SourceGraphic" mode="soft-light" result="grainy" />
-    <feComposite in="grainy" in2="SourceAlpha" operator="in" />
-  </filter>
-  <g filter="url(#grain)">
-    <rect width="64" height="64" rx="15" fill="#1c1917" />
+  <!-- A skylark singing in flight, for Zhaivoronok (жайворонок, "skylark"). White bird on a near-black tile.
+       Traced with potrace from a generated image; img/logo.svg is the same bird without the tile. -->
+  <rect width="64" height="64" rx="15" fill="#0a0a0a" />
     <g fill="#fafaf9" transform="translate(9.57 6) scale(0.04892)"><g transform="translate(0 1063) scale(0.1 -0.1)">
 <path d="M40 10588 c0 -4 59 -129 131 -280 411 -856 1509 -3217 1534 -3297 l7
 -24 -228 118 c-126 65 -400 208 -609 318 -717 378 -790 416 -793 412 -3 -2 60
@@ -61,5 +47,4 @@ l-479 -389 -13 13 c-7 8 -37 49 -67 91 -29 42 -198 279 -375 526 l-321 449
 41 24 100 91 568 229 1210 411 1913 105 405 394 1224 857 2428 77 200 138 365
 136 367 -2 1 -48 -56 -102 -128z"/>
 </g></g>
-  </g>
 </svg>
