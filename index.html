@@ -8,21 +8,29 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="style.css" />
     <script>
-      // One random background photo per visit. Put the file in img/bg/ and add it here.
-      // The caption is optional and shows in the bottom corner, e.g. { file: 'tatra.jpg', caption: 'Tatra, 2026' }.
+      // One random background photo per visit. Put the file in img/bg/ and add it here with its
+      // width divided by its height. The caption is optional and shows in the bottom corner,
+      // e.g. { file: 'tatra.jpg', ratio: 1.78, caption: 'Tatra, 2026' }.
       const photos = [
-        { file: 'statues.jpg' },
-        { file: 'fog.jpg' },
-        { file: 'rock.jpg' },
-        { file: 'mountain.jpg' },
-        { file: 'beams.jpg' },
-        { file: 'forest.jpg' },
-        { file: 'street.jpg' },
-        { file: 'facade.jpg' },
+        { file: 'statues.jpg', ratio: 0.75 },
+        { file: 'fog.jpg', ratio: 1.78 },
+        { file: 'rock.jpg', ratio: 1.78 },
+        { file: 'mountain.jpg', ratio: 1.78 },
+        { file: 'beams.jpg', ratio: 1.33 },
+        { file: 'forest.jpg', ratio: 1.78 },
+        { file: 'street.jpg', ratio: 1.78 },
+        { file: 'facade.jpg', ratio: 1.78 },
       ]
 
-      if (photos.length > 0) {
-        const { file, caption = '' } = photos[Math.floor(Math.random() * photos.length)]
+      // A screen wider than the photo shows only a horizontal band of it. Skip photos that would
+      // lose more than 55% of their height, such as a tall photo on an ultra-wide monitor.
+      // Phones crop the sides of wide photos instead, which keeps the subject, so they get every photo.
+      const screenRatio = innerWidth / innerHeight
+      const fitting = photos.filter(({ ratio }) => ratio >= screenRatio || ratio / screenRatio >= 0.45)
+      const choices = fitting.length > 0 ? fitting : photos
+
+      if (choices.length > 0) {
+        const { file, caption = '' } = choices[Math.floor(Math.random() * choices.length)]
         const root = document.documentElement
         root.classList.add('has-photo')
         root.style.setProperty('--photo', `url('img/bg/${file}')`)

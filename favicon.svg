@@ -1,12 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- A skylark singing in flight, for Zhaivoronok (жайворонок, "skylark"). Follows the system theme. -->
   <style>
-    rect { fill: #1c1917 }
-    text { fill: #fafaf9 }
+    .tile { fill: #1c1917 }
+    .bird { fill: #fafaf9 }
     @media (prefers-color-scheme: dark) {
-      rect { fill: #fafaf9 }
-      text { fill: #1c1917 }
+      .tile { fill: #fafaf9 }
+      .bird { fill: #1c1917 }
     }
   </style>
-  <rect width="32" height="32" rx="8" />
-  <text x="16" y="23" font-family="ui-sans-serif, system-ui, sans-serif" font-size="20" font-weight="700" text-anchor="middle">z</text>
+  <rect class="tile" width="64" height="64" rx="15" />
+  <g class="bird" transform="translate(6 6) scale(0.8125)">
+    <path d="M25 39 C20 29 16 18 15 5 C23 13 31 23 37 34 Z" />
+    <path d="M33 36 C33 25 36 15 42 5 C43 17 42 27 39.5 36 Z" />
+    <path d="M4 53 L17 44 C22 38 31 33.5 41 31.5 C41.5 27.5 41 24 40 21 C43.5 22.5 46 24.5 47.5 26.6 C50.5 27 52.6 28.4 53.6 30 L61 27.6 L54 31.6 L60.5 33.4 L53.4 33.4 C51.6 41 43 47 31 47.6 C26 48 21 47.5 17.5 46.8 Z" />
+    <circle class="tile" cx="48.6" cy="29.6" r="1.8" />
+  </g>
 </svg>
