@@ -11,7 +11,11 @@
     <script>
       // Applies the saved reading settings before the page draws, so it doesn't flash. reader.js does the rest.
       try {
-        Object.assign(document.documentElement.dataset, JSON.parse(localStorage.getItem('reader')))
+        const root = document.documentElement
+        for (const [key, value] of Object.entries(JSON.parse(localStorage.getItem('reading')) ?? {})) {
+          if (key.startsWith('--')) root.style.setProperty(key, value)
+          else if (key.startsWith('data-')) root.setAttribute(key, value)
+        }
       } catch {}
     </script>
   </head>
@@ -21,25 +25,25 @@
       <fieldset>
         <legend>Text size</legend>
         <div class="options">
-          <label><input type="radio" name="size" value="s" aria-label="Small" /><span style="font-size: 12px">A</span></label>
-          <label><input type="radio" name="size" value="m" aria-label="Medium" checked /><span style="font-size: 15px">A</span></label>
-          <label><input type="radio" name="size" value="l" aria-label="Large" /><span style="font-size: 18px">A</span></label>
-          <label><input type="radio" name="size" value="xl" aria-label="Extra large" /><span style="font-size: 21px">A</span></label>
+          <label><input type="radio" name="--size" value="16" aria-label="Small" /><span style="font-size: 12px">A</span></label>
+          <label><input type="radio" name="--size" value="18" aria-label="Medium" checked /><span style="font-size: 15px">A</span></label>
+          <label><input type="radio" name="--size" value="20" aria-label="Large" /><span style="font-size: 18px">A</span></label>
+          <label><input type="radio" name="--size" value="22" aria-label="Extra large" /><span style="font-size: 21px">A</span></label>
         </div>
       </fieldset>
       <fieldset class="wide-screens">
         <legend>Width</legend>
         <div class="options">
           <label>
-            <input type="radio" name="width" value="narrow" aria-label="Narrow" />
+            <input type="radio" name="--measure" value="27" aria-label="Narrow" />
             <svg viewBox="0 0 20 14" aria-hidden="true"><rect x="6" y="1" width="8" height="2" rx="1" /><rect x="6" y="6" width="8" height="2" rx="1" /><rect x="6" y="11" width="6" height="2" rx="1" /></svg>
           </label>
           <label>
-            <input type="radio" name="width" value="medium" aria-label="Medium" checked />
+            <input type="radio" name="--measure" value="32" aria-label="Medium" checked />
             <svg viewBox="0 0 20 14" aria-hidden="true"><rect x="3" y="1" width="14" height="2" rx="1" /><rect x="3" y="6" width="14" height="2" rx="1" /><rect x="3" y="11" width="10" height="2" rx="1" /></svg>
           </label>
           <label>
-            <input type="radio" name="width" value="wide" aria-label="Wide" />
+            <input type="radio" name="--measure" value="39" aria-label="Wide" />
             <svg viewBox="0 0 20 14" aria-hidden="true"><rect x="0" y="1" width="20" height="2" rx="1" /><rect x="0" y="6" width="20" height="2" rx="1" /><rect x="0" y="11" width="14" height="2" rx="1" /></svg>
           </label>
         </div>
@@ -48,11 +52,11 @@
         <legend>Position</legend>
         <div class="options">
           <label>
-            <input type="radio" name="align" value="left" aria-label="Left" checked />
+            <input type="radio" name="--offset" value="0" aria-label="Left" checked />
             <svg viewBox="0 0 20 14" aria-hidden="true"><rect class="frame" x="0.5" y="0.5" width="19" height="13" rx="2" /><rect x="3" y="4" width="7" height="1.5" rx="0.75" /><rect x="3" y="8.5" width="7" height="1.5" rx="0.75" /></svg>
           </label>
           <label>
-            <input type="radio" name="align" value="center" aria-label="Centered" />
+            <input type="radio" name="--offset" value="0.5" aria-label="Centered" />
             <svg viewBox="0 0 20 14" aria-hidden="true"><rect class="frame" x="0.5" y="0.5" width="19" height="13" rx="2" /><rect x="6.5" y="4" width="7" height="1.5" rx="0.75" /><rect x="6.5" y="8.5" width="7" height="1.5" rx="0.75" /></svg>
           </label>
         </div>
@@ -60,29 +64,42 @@
       <fieldset>
         <legend>Font</legend>
         <div class="options">
-          <label><input type="radio" name="font" value="sans" checked />Sans</label>
-          <label class="serif"><input type="radio" name="font" value="serif" />Serif</label>
+          <label><input type="radio" name="data-font" value="sans" checked />Sans</label>
+          <label class="serif"><input type="radio" name="data-font" value="serif" />Serif</label>
         </div>
       </fieldset>
       <fieldset>
         <legend>Theme</legend>
         <div class="options">
-          <label><input type="radio" name="theme" value="auto" checked />Auto</label>
-          <label><input type="radio" name="theme" value="light" />Light</label>
-          <label><input type="radio" name="theme" value="dark" />Dark</label>
+          <label><input type="radio" name="data-theme" value="auto" checked />Auto</label>
+          <label><input type="radio" name="data-theme" value="light" />Light</label>
+          <label><input type="radio" name="data-theme" value="dark" />Dark</label>
+          <label><input type="radio" name="data-theme" value="safelight" aria-label="Darkroom safelight" />Red</label>
         </div>
       </fieldset>
-      <button class="reset" type="reset">Reset</button>
+      <button class="reset" type="button">Reset</button>
     </form>
 
+    <div class="cord">
+      <svg aria-hidden="true"><line x1="12" y1="0" x2="12" y2="64" /></svg>
+      <button type="button" aria-label="Pull the light cord"></button>
+    </div>
+
     <div class="column">
-      <a class="back" href="/">← Yevhenii Zhaivoronok</a>
+      <div class="perch">
+        <span class="seat">
+          <button class="lark" type="button" aria-label="Skylark: carry it to move the text, or use the arrow keys"><span></span></button>
+        </span>
+        <a class="back" href="/">← Yevhenii Zhaivoronok</a>
+      </div>
+      <div class="edge" aria-hidden="true"><span class="grip"></span></div>
       <main>
         <h1>{{title}}</h1>
         {{meta}}
         {{content}}
       </main>
     </div>
+    <output class="hud" aria-live="polite"></output>
     <script src="/reader.js"></script>
   </body>
 </html>

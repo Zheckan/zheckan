@@ -38,6 +38,19 @@
   --line: #292524;
 }
 
+/* A darkroom under a red safelight: the third pull of the cord. Photos turn into red-lit prints. */
+:root[data-theme='safelight'] {
+  color-scheme: dark;
+  --bg: #110605;
+  --fg: #ff8c75;
+  --muted: #b8604e;
+  --line: #3b1610;
+}
+
+:root[data-theme='safelight'] .prose img {
+  filter: grayscale(1) sepia(1) saturate(5) hue-rotate(-30deg) brightness(0.7);
+}
+
 /* With a photo behind it, the text is always light, whatever the system theme. */
 :root.has-photo {
   color-scheme: dark;
@@ -192,43 +205,61 @@ time {
 
 /* Post pages and the blog index: plain light or dark, no photo.
    The reading settings (reader.js) set these on <html>. The width is in em, so larger text gets a wider
-   column and each line keeps about the same number of words. */
+   column and each line keeps about the same number of words. --offset shares out the free space beside
+   the column: 0 puts it on the left, 0.5 in the centre, 1 on the right. */
 :root {
   --size: 18px;
-  --measure: 36em;
-  --center: 0;
+  --measure: 32em;
+  --offset: 0;
   --text-font: var(--sans);
+  --page-pad: clamp(16px, 6vw, 72px);
 }
 
-:root[data-size='s'] { --size: 16px; }
-:root[data-size='l'] { --size: 20px; }
-:root[data-size='xl'] { --size: 22px; }
-:root[data-width='narrow'] { --measure: 30em; }
-:root[data-width='wide'] { --measure: 44em; }
-:root[data-align='center'] { --center: 1; }
-:root[data-font='serif'] { --text-font: var(--serif); }
+:root[data-font='serif'] {
+  --text-font: var(--serif);
+}
 
 .page {
-  transition: background-color 0.25s, color 0.25s;
+  transition: background-color 0.3s, color 0.3s;
 }
 
 .column {
+  position: relative;
   width: min(100%, var(--measure));
-  margin-left: calc((100% - min(100%, var(--measure))) / 2 * var(--center));
+  margin-left: calc((100% - min(100%, var(--measure))) * var(--offset));
   font: var(--size) / 1.65 var(--text-font);
+  touch-action: pan-x pan-y;
   transition:
     width 0.35s ease,
-    margin-left 0.35s ease,
-    font-size 0.2s ease;
+    margin-left 0.35s ease;
+}
+
+/* While a gesture changes the column it follows the hand exactly. While the skylark carries it, it trails
+   a beat behind, and when the bird lets go it settles with a little overshoot. */
+.adjusting .column {
+  transition: none;
+}
+
+.carrying .column {
+  transition: margin-left 0.45s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.settling .column {
+  transition: margin-left 0.6s cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
 .page main {
   max-width: none;
 }
 
-.back {
-  display: inline-block;
+.perch {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
   margin-bottom: 3rem;
+}
+
+.back {
   color: var(--muted);
   font: 500 0.85rem var(--mono);
   text-decoration: none;
@@ -317,8 +348,9 @@ time {
 /* The Aa button and its panel of reading settings. */
 .reader-toggle {
   position: absolute;
-  top: calc(clamp(16px, 6vw, 72px) - 0.45rem);
-  right: clamp(16px, 6vw, 72px);
+  z-index: 5;
+  top: calc(var(--page-pad) - 0.45rem);
+  right: calc(var(--page-pad) + 2.25rem);
   padding: 0.3rem 0.6rem;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -337,8 +369,8 @@ time {
 
 .reader {
   inset: auto;
-  top: calc(clamp(16px, 6vw, 72px) + 2rem);
-  right: clamp(16px, 6vw, 72px);
+  top: calc(var(--page-pad) + 2rem);
+  right: calc(var(--page-pad) + 2.25rem);
   width: min(17.5rem, calc(100vw - 32px));
   margin: 0;
   padding: 1rem;
@@ -466,10 +498,195 @@ time {
   color: var(--fg);
 }
 
+/* The skylark: a button on the perch beside the back link. Carried, it leaves its seat and follows the hand. */
+.seat {
+  flex: none;
+  width: 22px;
+  height: 26px;
+}
+
+.lark {
+  display: block;
+  width: 22px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--fg);
+  cursor: grab;
+  touch-action: none;
+  transition: translate 0.2s, rotate 0.2s, scale 0.2s;
+}
+
+.lark span {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  -webkit-mask: url('/img/logo.svg') center / contain no-repeat;
+  mask: url('/img/logo.svg') center / contain no-repeat;
+}
+
+.lark:hover {
+  translate: 0 -2px;
+}
+
+.lark.flying {
+  position: fixed;
+  z-index: 10;
+  cursor: grabbing;
+  transition: none;
+  rotate: -10deg;
+  scale: 1.25;
+}
+
+/* The edge beside the text: a hairline and a grip that follow you down the page. Drag it to set the width. */
+.edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: 32px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.edge.left {
+  right: 100%;
+  left: auto;
+}
+
+.edge::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: var(--line);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.grip {
+  position: sticky;
+  top: calc(50vh - 20px);
+  display: block;
+  width: 4px;
+  height: 40px;
+  margin: 0 auto;
+  border-radius: 2px;
+  background: var(--muted);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.column:hover .grip {
+  opacity: 0.3;
+}
+
+.edge:hover::before,
+.edge:hover .grip,
+.dragging-edge .edge::before,
+.dragging-edge .grip {
+  opacity: 1;
+}
+
+/* No hover on touch screens, and a phone's column already fills the width, so the edge is for mice only. */
+@media (hover: none), (max-width: 40rem) {
+  .edge {
+    display: none;
+  }
+}
+
+/* The light cord, hanging from the top-right corner. reader.js moves the knob and redraws the rope. */
+.cord {
+  --rope: 64px;
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  right: var(--page-pad);
+  width: 24px;
+  height: calc(var(--rope) + 12px);
+  pointer-events: none;
+}
+
+.cord svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.cord line {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+
+.cord button {
+  position: absolute;
+  top: calc(var(--rope) - 7px);
+  left: 5px;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+  background: var(--bg);
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  transition: border-color 0.15s, scale 0.15s, background-color 0.3s;
+}
+
+/* A bigger target than the knob looks, for fingers. */
+.cord button::after {
+  content: '';
+  position: absolute;
+  inset: -14px;
+}
+
+.cord button:hover,
+.lark-near-cord .cord button {
+  border-color: var(--fg);
+}
+
+.lark-near-cord .cord button {
+  scale: 1.5;
+}
+
+/* A label at the bottom of the screen that says what a gesture just changed. */
+.hud {
+  position: fixed;
+  bottom: 1.75rem;
+  left: 50%;
+  z-index: 20;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  background: var(--fg);
+  color: var(--bg);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  font: 500 0.8rem var(--mono);
+  text-align: center;
+  opacity: 0;
+  translate: -50% 6px;
+  pointer-events: none;
+  transition: opacity 0.2s, translate 0.2s;
+}
+
+.hud.shown {
+  opacity: 1;
+  translate: -50% 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .page,
   .column,
-  .reader {
-    transition: none;
+  .reader,
+  .lark,
+  .hud {
+    transition: none !important;
   }
 }
