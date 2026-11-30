@@ -38,7 +38,7 @@
   --line: #292524;
 }
 
-/* A darkroom under a red safelight: the third pull of the cord. Photos turn into red-lit prints. */
+/* A darkroom under a red safelight. Photos turn into red-lit prints. */
 :root[data-theme='safelight'] {
   color-scheme: dark;
   --bg: #110605;
@@ -350,7 +350,7 @@ time {
   position: absolute;
   z-index: 5;
   top: calc(var(--page-pad) - 0.45rem);
-  right: calc(var(--page-pad) + 2.25rem);
+  right: var(--page-pad);
   padding: 0.3rem 0.6rem;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -370,7 +370,7 @@ time {
 .reader {
   inset: auto;
   top: calc(var(--page-pad) + 2rem);
-  right: calc(var(--page-pad) + 2.25rem);
+  right: var(--page-pad);
   width: min(17.5rem, calc(100vw - 32px));
   margin: 0;
   padding: 1rem;
@@ -597,63 +597,6 @@ time {
   .edge {
     display: none;
   }
-}
-
-/* The light cord, hanging from the top-right corner. reader.js moves the knob and redraws the rope. */
-.cord {
-  --rope: 64px;
-  position: absolute;
-  z-index: 5;
-  top: 0;
-  right: var(--page-pad);
-  width: 24px;
-  height: calc(var(--rope) + 12px);
-  pointer-events: none;
-}
-
-.cord svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.cord line {
-  stroke: var(--muted);
-  stroke-width: 1;
-}
-
-.cord button {
-  position: absolute;
-  top: calc(var(--rope) - 7px);
-  left: 5px;
-  width: 14px;
-  height: 14px;
-  padding: 0;
-  border: 1.5px solid var(--muted);
-  border-radius: 50%;
-  background: var(--bg);
-  cursor: grab;
-  pointer-events: auto;
-  touch-action: none;
-  transition: border-color 0.15s, scale 0.15s, background-color 0.3s;
-}
-
-/* A bigger target than the knob looks, for fingers. */
-.cord button::after {
-  content: '';
-  position: absolute;
-  inset: -14px;
-}
-
-.cord button:hover,
-.lark-near-cord .cord button {
-  border-color: var(--fg);
-}
-
-.lark-near-cord .cord button {
-  scale: 1.5;
 }
 
 /* A label at the bottom of the screen that says what a gesture just changed. */

@@ -4,7 +4,7 @@
 //   --measure   column width in em       drag the edge beside the text
 //   --offset    0 left, 0.5 centre, 1 right   carry the column by the skylark
 //   data-font   sans or serif            the Aa panel
-//   data-theme  light, dark or safelight pull the cord, or drop the skylark on it
+//   data-theme  auto, light, dark or safelight   the Aa panel
 //
 // The Aa panel sets all of them too, for keyboards. Settings are saved in this browser under "reading",
 // and the inline script in template.html applies them before the page draws.
@@ -156,91 +156,9 @@ edge.addEventListener('pointerdown', (event) => {
   edge.addEventListener('pointercancel', stop, { once: true })
 })
 
-// 3. The cord: pull it down and let go to switch the light. It swings back on a spring.
-const cord = document.querySelector('.cord')
-const knob = cord.querySelector('button')
-const rope = cord.querySelector('line')
-const ROPE = parseFloat(getComputedStyle(cord).getPropertyValue('--rope'))
-const position = { x: 0, y: 0 }
-const velocity = { x: 0, y: 0 }
-let frame
-
-function drawCord() {
-  knob.style.translate = `${position.x}px ${position.y}px`
-  rope.setAttribute('x2', 12 + position.x)
-  rope.setAttribute('y2', ROPE + position.y)
-}
-
-function swing() {
-  cancelAnimationFrame(frame)
-  if (reduceMotion) {
-    position.x = position.y = 0
-    return drawCord()
-  }
-  const step = () => {
-    for (const axis of ['x', 'y']) {
-      velocity[axis] = (velocity[axis] - 0.12 * position[axis]) * 0.88
-      position[axis] += velocity[axis]
-    }
-    drawCord()
-    const moving = Math.abs(position.x) + Math.abs(position.y) + Math.abs(velocity.x) + Math.abs(velocity.y) > 0.05
-    if (moving) frame = requestAnimationFrame(step)
-  }
-  step()
-}
-
-const effectiveTheme = () =>
-  settings['data-theme'] === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : settings['data-theme']
-
-function switchLight(next = { light: 'dark', dark: 'safelight', safelight: 'light' }[effectiveTheme()]) {
-  set({ 'data-theme': next })
-  say({ light: 'Lights on', dark: 'Lights off', safelight: 'Darkroom safelight' }[next])
-}
-
-// Pulls the cord by itself, for a keyboard press or when the skylark lands on it.
-function tug(theme) {
-  position.y = 26
-  velocity.y = 0
-  drawCord()
-  switchLight(theme)
-  swing()
-}
-
-knob.addEventListener('pointerdown', (event) => {
-  event.preventDefault()
-  knob.setPointerCapture(event.pointerId)
-  cancelAnimationFrame(frame)
-  const start = { x: event.clientX, y: event.clientY }
-  let pulled = false
-
-  const move = ({ clientX, clientY }) => {
-    const dy = clientY - start.y
-    position.x = clamp((clientX - start.x) * 0.5, -28, 28)
-    // The rope stretches a little past its length, then resists.
-    position.y = dy < 40 ? Math.max(dy, -8) : 40 + (dy - 40) * 0.25
-    pulled ||= position.y > 22
-    drawCord()
-  }
-  const release = ({ clientX, clientY }) => {
-    knob.removeEventListener('pointermove', move)
-    const tapped = Math.hypot(clientX - start.x, clientY - start.y) < 4
-    if (tapped) return tug()
-    if (pulled) switchLight()
-    swing()
-  }
-  knob.addEventListener('pointermove', move)
-  knob.addEventListener('pointerup', release, { once: true })
-})
-// A click with no pointer behind it is a keyboard press; pointer pulls are handled above.
-knob.addEventListener('click', (event) => event.detail === 0 && tug())
-
 // 2. The skylark: carry it sideways and the column follows a beat behind. Drop it to leave the column there;
-// it settles on the left, centre or right when it's close. Drop it on the cord to switch the light.
+// it settles on the left, centre or right when it's close.
 const lark = document.querySelector('.lark')
-const nearCord = (x, y) => {
-  const rect = knob.getBoundingClientRect()
-  return Math.hypot(x - (rect.left + rect.width / 2), y - (rect.top + rect.height / 2)) < 60
-}
 
 lark.addEventListener('pointerdown', (event) => {
   event.preventDefault()
@@ -262,12 +180,10 @@ lark.addEventListener('pointerdown', (event) => {
     lark.style.left = `${clientX - grab.x}px`
     lark.style.top = `${clientY - grab.y}px`
     column.style.marginLeft = `${clamp(columnLeft + clientX - event.clientX, 0, free)}px`
-    root.classList.toggle('lark-near-cord', nearCord(clientX, clientY))
   }
 
-  const drop = ({ clientX, clientY }) => {
+  const drop = () => {
     lark.removeEventListener('pointermove', move)
-    root.classList.remove('lark-near-cord')
     if (!moved) return lark.animate([{ translate: '0 0' }, { translate: '0 -6px' }, { translate: '0 0' }], 300)
 
     // Fly home: measure where the bird is, put it back on its perch, and animate the difference.
@@ -286,7 +202,6 @@ lark.addEventListener('pointerdown', (event) => {
         easing: 'cubic-bezier(0.34, 1.3, 0.64, 1)',
       })
     }
-    if (nearCord(clientX, clientY)) tug(effectiveTheme() === 'light' ? 'dark' : 'light')
   }
 
   lark.addEventListener('pointermove', move)
@@ -312,14 +227,11 @@ form.querySelector('.reset').addEventListener('click', () => {
 
 set({})
 
-// The first visit gets a hint and a little sway of the cord, so the gestures are found.
+// The first visit gets a hint, so the gestures are found.
 try {
   if (!localStorage.getItem('reading-hint')) {
     localStorage.setItem('reading-hint', '1')
-    setTimeout(() => {
-      velocity.x = 3
-      swing()
-      say(matchMedia('(hover: hover)').matches ? 'Drag the edge of the text, carry the skylark, or pull the cord' : 'Pinch the text, carry the skylark, or pull the cord', 4500)
-    }, 800)
+    const hint = matchMedia('(hover: hover)').matches ? 'Drag the edge of the text, or carry the skylark' : 'Pinch the text, or carry the skylark'
+    setTimeout(() => say(hint, 4500), 800)
   }
 } catch {}
