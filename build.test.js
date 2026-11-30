@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { build, parsePost } from './build.js'
+import { build, parsePost, readingTime } from './build.js'
 
 const HOMEPAGE = `<main>
   <!-- posts:start -->
@@ -18,6 +18,7 @@ async function site(posts) {
   await writeFile(join(root, 'index.html'), HOMEPAGE)
   await writeFile(join(root, '404.html'), '404')
   await writeFile(join(root, 'style.css'), '')
+  await writeFile(join(root, 'reader.js'), '')
   await writeFile(join(root, 'favicon.svg'), '<svg />')
   await mkdir(join(root, 'img'))
   await cp(new URL('template.html', import.meta.url), join(root, 'template.html'))
@@ -42,7 +43,7 @@ test('a post becomes a page with its markdown rendered and its images next to it
   const page = await read(root, 'blog/wawtech/index.html')
   assert.match(page, /<title>WAWTech 2026 · Yevhenii Zhaivoronok<\/title>/)
   assert.match(page, /<strong>world<\/strong>/)
-  assert.match(page, /<time datetime="2026-11-20">20 November 2026<\/time>/)
+  assert.match(page, /<time datetime="2026-11-20">20 November 2026<\/time> · 1 min read/)
   assert.equal(await read(root, 'blog/wawtech/stage.jpg'), 'jpeg')
   await assert.rejects(read(root, 'blog/wawtech/index.md'))
 })
@@ -108,4 +109,9 @@ test('frontmatter reads quoted values and Windows line endings', () => {
   assert.equal(post.title, 'Hi: there')
   assert.equal(post.draft, false)
   assert.equal(post.body.trim(), 'Body')
+})
+
+test('reading time rounds to whole minutes and is never zero', () => {
+  assert.equal(readingTime(''), '1 min read')
+  assert.equal(readingTime('word '.repeat(1100)), '5 min read')
 })
