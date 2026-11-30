@@ -4,8 +4,6 @@ import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname, join, normalize } from 'node:path'
 
-import { build } from '../build.js'
-
 const PORT = Number(process.env.PORT) || 4173
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -20,14 +18,20 @@ const TYPES = {
   '.gif': 'image/gif',
 }
 
-// Builds run one at a time, and files are served only after the latest build finishes,
+// Each build loads build.js fresh, so changes to the build itself show up without restarting.
+// Builds run one at a time, and files are served only after the latest one finishes,
 // because each build empties dist/ first.
-let building = build({ drafts: true })
+async function rebuild() {
+  const { build } = await import(`../build.js?${Date.now()}`)
+  await build({ drafts: true })
+}
+
+let building = rebuild()
 
 createServer(async (request, response) => {
   let path = normalize(decodeURIComponent(new URL(request.url, 'http://localhost').pathname))
   if (path.endsWith('/')) path += 'index.html'
-  if (path.endsWith('.html')) building = building.catch(() => {}).then(() => build({ drafts: true }))
+  if (path.endsWith('.html')) building = building.catch(() => {}).then(rebuild)
 
   try {
     await building
