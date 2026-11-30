@@ -8,6 +8,10 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/style.css" />
     <link rel="alternate" type="application/rss+xml" title="Yevhenii Zhaivoronok" href="/rss.xml" />
+    <!-- photos.js imports Pretext by name; the build copies it to /vendor/pretext/. -->
+    <script type="importmap">
+      { "imports": { "@chenglou/pretext/rich-inline": "/vendor/pretext/rich-inline.js" } }
+    </script>
     <script>
       // Applies the saved reading settings before the page draws, so it doesn't flash. reader.js does the rest.
       try {
@@ -96,5 +100,6 @@
     </div>
     <output class="hud" aria-live="polite"></output>
     <script src="/reader.js"></script>
+    <script type="module" src="/photos.js"></script>
   </body>
 </html>

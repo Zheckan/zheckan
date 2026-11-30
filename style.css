@@ -599,6 +599,135 @@ time {
   }
 }
 
+/* Photos a reader can carry into the text (photos.js). A flowed paragraph hides its original text, still
+   there for screen readers, and shows the lines Pretext laid out around the photo. */
+.prose {
+  position: relative;
+}
+
+.prose > p > img {
+  cursor: grab;
+  -webkit-touch-callout: none;
+}
+
+.prose img.free {
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+  cursor: grab;
+  transition: box-shadow 0.2s;
+}
+
+.prose img.lifted {
+  cursor: grabbing;
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.25);
+}
+
+.prose > .emptied {
+  display: none;
+}
+
+.flowing {
+  position: relative;
+}
+
+.flowing > .source {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.flowing > .lines > span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: pre;
+}
+
+/* The outline: shrinking the text past its smallest size leaves only the headings, numbered. */
+.outline .prose > :not(h2, h3) {
+  display: none;
+}
+
+.outline .prose {
+  counter-reset: section;
+}
+
+.outline .prose > :is(h2, h3) {
+  display: flex;
+  gap: 0.9rem;
+  align-items: baseline;
+  margin: 0;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 1.3rem;
+  cursor: pointer;
+  counter-increment: section;
+  transition: color 0.15s;
+}
+
+.outline .prose > h3 {
+  padding-left: 1.6rem;
+  font-size: 1.05rem;
+}
+
+.outline .prose > :is(h2, h3)::before {
+  content: counter(section, decimal-leading-zero);
+  font: 500 0.75rem var(--mono);
+}
+
+.outline .prose > :is(h2, h3):is(:hover, :focus-visible, .here) {
+  color: var(--fg);
+}
+
+.outline .prose > .here::after {
+  content: '← you were here';
+  margin-left: auto;
+  color: var(--muted);
+  font: 500 0.75rem var(--mono);
+  white-space: nowrap;
+}
+
+/* Where the reader stopped last time: a mark beside the paragraph that fades away. */
+.left-off {
+  position: relative;
+}
+
+.left-off::before {
+  content: '';
+  position: absolute;
+  top: 0.2em;
+  bottom: 0.2em;
+  left: -0.9rem;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--fg);
+  animation: fade-out 1.2s ease 4s forwards;
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Focus: one paragraph at full strength, the rest of the page faded back. */
+.prose > *,
+main > :not(.prose),
+.perch {
+  transition: opacity 0.35s;
+}
+
+.focusing .prose > :not(.focused),
+.focusing main > :not(.prose),
+.focusing .perch {
+  opacity: 0.18;
+}
+
 /* A label at the bottom of the screen that says what a gesture just changed. */
 .hud {
   position: fixed;

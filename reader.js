@@ -8,8 +8,13 @@
 //
 // The Aa panel sets all of them too, for keyboards. Settings are saved in this browser under "reading",
 // and the inline script in template.html applies them before the page draws.
+//
+// Further down are three things a reader finds by accident: shrinking the text past its smallest size folds
+// the post into its outline, the post reopens where the reader stopped, and a double-click on a paragraph
+// dims the rest. photos.js lets a reader move the photos.
 const root = document.documentElement
 const column = document.querySelector('.column')
+const prose = document.querySelector('.prose')
 const form = document.getElementById('reader')
 const hud = document.querySelector('.hud')
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -81,21 +86,34 @@ function page() {
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
 const nearest = (value, stops, reach) => stops.find((stop) => Math.abs(stop - value) <= reach) ?? value
 
-// 1. Text size: pinch on a phone or trackpad, or hold ⌘ or Ctrl and scroll.
+// 1. Text size: pinch on a phone or trackpad, or hold ⌘ or Ctrl and scroll. Keep shrinking past the
+// smallest size and the post folds into its outline; zoom back in to unfold it.
+const MIN_SIZE = 14
 function resize(size, y) {
-  size = Math.round(clamp(size, 14, 32) * 2) / 2
+  size = Math.round(clamp(size, MIN_SIZE, 32) * 2) / 2
   if (size === settings['--size']) return
   adjusting()
   keepInPlace(y, () => set({ '--size': size }))
   say(`${size}px`)
 }
 
+// A scroll gesture is a run of wheel events with no pause longer than this. Its starting size is the one
+// the outline gives back when it unfolds.
+let wheel = { last: 0, size: 0, push: 0 }
 column.addEventListener(
   'wheel',
   (event) => {
     if (!event.ctrlKey && !event.metaKey) return
     event.preventDefault()
-    resize(settings['--size'] * Math.exp(-clamp(event.deltaY, -30, 30) / 300), event.clientY)
+    if (event.timeStamp - wheel.last > 400) wheel = { size: settings['--size'], push: 0 }
+    wheel.last = event.timeStamp
+    const delta = clamp(event.deltaY, -30, 30)
+
+    if (outline.open) return delta < -2 && closeOutline()
+    const atSmallest = settings['--size'] === MIN_SIZE && delta > 0
+    wheel.push = atSmallest ? wheel.push + delta : 0
+    if (wheel.push > 120) return openOutline(wheel.size)
+    resize(settings['--size'] * Math.exp(-delta / 300), event.clientY)
   },
   { passive: false },
 )
@@ -111,7 +129,10 @@ column.addEventListener(
     if (!pinch || event.touches.length !== 2) return
     event.preventDefault()
     const [a, b] = event.touches
-    resize((pinch.size * spread(event.touches)) / pinch.spread, (a.clientY + b.clientY) / 2)
+    const scale = spread(event.touches) / pinch.spread
+    if (outline.open) return scale > 1.15 && closeOutline()
+    if (pinch.size * scale < MIN_SIZE * 0.7) return openOutline(pinch.size)
+    resize(pinch.size * scale, (a.clientY + b.clientY) / 2)
   },
   { passive: false },
 )
@@ -216,6 +237,154 @@ lark.addEventListener('keydown', (event) => {
   set({ '--offset': clamp(Math.round((settings['--offset'] + step) * 2) / 2, 0, 1) })
 })
 
+// Runs a change as a View Transition where the browser has them, so the page morphs instead of jumping.
+function transition(change) {
+  if (document.startViewTransition && !reduceMotion) document.startViewTransition(change)
+  else change()
+}
+
+// The outline: every paragraph folds away and the headings stay, numbered, with the section being read
+// marked. Picking a heading unfolds the post there. Posts with fewer than two headings don't fold.
+const outline = { open: false, size: MIN_SIZE }
+const headings = prose ? [...prose.querySelectorAll(':scope > h2, :scope > h3')] : []
+headings.forEach((heading, index) => (heading.style.viewTransitionName = `heading-${index}`))
+
+function openOutline(sizeBefore) {
+  if (outline.open || headings.length < 2) return
+  const here = headings.findLast((heading) => heading.getBoundingClientRect().top < innerHeight * 0.4) ?? headings[0]
+  Object.assign(outline, { open: true, size: sizeBefore })
+  focusOn(null)
+  transition(() => {
+    root.classList.add('outline')
+    for (const heading of headings) {
+      heading.classList.toggle('here', heading === here)
+      heading.tabIndex = 0
+    }
+    scrollTo(0, 0)
+  })
+  say('The outline. Pick a heading, or zoom back in', 2500)
+}
+
+function closeOutline(target = headings.find((heading) => heading.classList.contains('here'))) {
+  if (!outline.open) return
+  outline.open = false
+  transition(() => {
+    root.classList.remove('outline')
+    for (const heading of headings) {
+      heading.classList.remove('here')
+      heading.removeAttribute('tabindex')
+    }
+    if (outline.size > MIN_SIZE) set({ '--size': outline.size })
+    target?.scrollIntoView({ block: 'start' })
+  })
+}
+
+prose?.addEventListener('click', (event) => {
+  const heading = outline.open && event.target.closest('h2, h3')
+  if (heading) closeOutline(heading)
+})
+prose?.addEventListener('keydown', (event) => {
+  if (outline.open && event.key === 'Enter' && event.target.matches('h2, h3')) closeOutline(event.target)
+})
+
+// The post remembers where its reader stopped, by paragraph rather than by pixel so it survives a new text
+// size, and opens there next time with a mark beside that paragraph. Reaching the end forgets the place.
+const blocks = prose ? [...prose.children] : []
+const PLACE = `reading-place:${location.pathname}`
+const FORGET_AFTER = 60 * 24 * 60 * 60 * 1000
+
+function savePlace() {
+  if (outline.open || blocks.length === 0) return
+  const index = blocks.findIndex((block) => block.getBoundingClientRect().bottom > innerHeight * 0.3)
+  const finished = scrollY + innerHeight >= document.documentElement.scrollHeight - 40
+  try {
+    if (index <= 0 || finished) localStorage.removeItem(PLACE)
+    else localStorage.setItem(PLACE, JSON.stringify({ index, at: Date.now() }))
+  } catch {}
+}
+
+let placeTimer
+addEventListener('scroll', () => {
+  clearTimeout(placeTimer)
+  placeTimer = setTimeout(savePlace, 400)
+})
+
+function returnToPlace() {
+  // A link to a heading, a reload, or the back button already put the reader somewhere on purpose.
+  const arrival = performance.getEntriesByType('navigation')[0]?.type
+  if (location.hash || arrival === 'reload' || arrival === 'back_forward') return
+  let saved
+  try {
+    saved = JSON.parse(localStorage.getItem(PLACE))
+  } catch {}
+  const block = saved && Date.now() - saved.at < FORGET_AFTER && blocks[saved.index]
+  if (!block) return
+
+  const go = () => scrollTo(0, block.getBoundingClientRect().top + scrollY - innerHeight * 0.3)
+  go()
+  // Photos above the place can finish loading and push it down. Go again then, unless the reader has moved.
+  const landed = scrollY
+  addEventListener('load', () => scrollY === landed && go(), { once: true })
+  block.classList.add('left-off')
+  setTimeout(() => block.classList.remove('left-off'), 6000)
+  say('Back where you left off', 2500)
+}
+
+// Focus: double-click a paragraph and the rest of the post dims. J and K or the arrow keys move along,
+// scrolling carries the focus with it, and Esc or another double-click ends it.
+let focused = null
+function focusOn(block, { scroll = true } = {}) {
+  focused?.classList.remove('focused')
+  focused = block
+  root.classList.toggle('focusing', Boolean(block))
+  if (!block) return
+  block.classList.add('focused')
+  if (scroll) block.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' })
+}
+
+const blockAt = (target) => target.closest?.('.prose > *')
+prose?.addEventListener('dblclick', (event) => {
+  const block = blockAt(event.target)
+  if (outline.open || !block || event.target.closest('a, img')) return
+  getSelection()?.removeAllRanges()
+  focusOn(focused === block ? null : block, { scroll: false })
+  if (focused) say('Focus. J and K move it, Esc ends it', 2500)
+})
+prose?.addEventListener('click', (event) => {
+  const block = focused && blockAt(event.target)
+  if (block && block !== focused && !event.target.closest('a')) focusOn(block, { scroll: false })
+})
+
+let focusTimer
+addEventListener('scroll', () => {
+  if (!focused) return
+  clearTimeout(focusTimer)
+  focusTimer = setTimeout(() => {
+    const middle = innerHeight / 2
+    const near = blocks.reduce((best, block) => {
+      const rect = block.getBoundingClientRect()
+      const distance = Math.abs(rect.top + rect.height / 2 - middle)
+      return rect.height > 0 && distance < best.distance ? { block, distance } : best
+    }, { block: focused, distance: Infinity })
+    if (near.block !== focused) focusOn(near.block, { scroll: false })
+  }, 150)
+})
+
+addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    if (outline.open) closeOutline()
+    else focusOn(null)
+    return
+  }
+  if (!focused || event.metaKey || event.ctrlKey || event.altKey || event.target.closest?.('input, textarea')) return
+  const step = { j: 1, ArrowDown: 1, k: -1, ArrowUp: -1 }[event.key]
+  if (!step) return
+  event.preventDefault()
+  const visible = blocks.filter((block) => block.getBoundingClientRect().height > 0)
+  const next = visible[visible.indexOf(focused) + step]
+  if (next) focusOn(next)
+})
+
 // The Aa panel, for keyboards and for the font.
 form.addEventListener('change', ({ target }) => {
   set({ [target.name]: target.name in UNITS ? Number(target.value) : target.value })
@@ -226,6 +395,7 @@ form.querySelector('.reset').addEventListener('click', () => {
 })
 
 set({})
+returnToPlace()
 
 // The first visit gets a hint, so the gestures are found.
 try {

@@ -15,12 +15,15 @@
 // Images and other files go in the same folder as the post. A post with `draft: true` is left
 // out of the build. `pnpm preview` serves the site with drafts and rebuilds it on every refresh.
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { marked } from 'marked'
 
 // The address the site lives at. The feed needs full links, because readers open them outside the site.
 const SITE_URL = 'https://zheckan.pages.dev'
-const STATIC_FILES = ['index.html', '404.html', 'style.css', 'reader.js', 'favicon.svg', 'img']
+const STATIC_FILES = ['index.html', '404.html', 'style.css', 'reader.js', 'photos.js', 'favicon.svg', 'img']
+// Pretext lays text out around moved photos (photos.js). Its browser modules are served as they are.
+const PRETEXT = dirname(fileURLToPath(import.meta.resolve('@chenglou/pretext')))
 const HOMEPAGE_POSTS = 5
 const WORDS_PER_MINUTE = 220
 const LIST_MARKERS = /(<!-- posts:start -->)[\s\S]*?(<!-- posts:end -->)/
@@ -51,6 +54,7 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } =
   await rm(out, { recursive: true, force: true })
   await mkdir(out)
   for (const file of STATIC_FILES) await cp(join(root, file), join(out, file), { recursive: true })
+  await cp(PRETEXT, join(out, 'vendor', 'pretext'), { recursive: true, filter: (path) => !/\.(ts|map)$/.test(path) })
 
   const template = await readFile(join(root, 'template.html'), 'utf8')
   const posts = (await readPosts(join(root, 'posts')))
