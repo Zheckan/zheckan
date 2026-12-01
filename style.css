@@ -540,6 +540,101 @@ time {
   scale: 1.25;
 }
 
+/* The wire: once the perch scrolls away, a small skylark rides a hairline at the top of the screen, as far
+   along as the reader is. The text fades out under it, and the minutes left sit at the end of the wire. */
+.wire {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.aloft .wire {
+  opacity: 1;
+}
+
+.aloft .wire-lark {
+  pointer-events: auto;
+}
+
+.outline .wire,
+.pinching .wire {
+  opacity: 0;
+}
+
+.wire::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(-1 * var(--page-pad)) auto;
+  height: 3.25rem;
+  background: linear-gradient(var(--bg) 55%, transparent);
+}
+
+.wire::after,
+.travelled {
+  content: '';
+  position: absolute;
+  top: 1.75rem;
+  left: 0;
+  height: 1px;
+  background: var(--line);
+}
+
+.wire::after {
+  right: 0;
+}
+
+.travelled {
+  z-index: 1;
+  width: calc(var(--read, 0) * 100%);
+  background: var(--muted);
+}
+
+.wire-lark {
+  position: absolute;
+  z-index: 1;
+  /* A bigger button than the bird, so a thumb finds it. */
+  top: calc(1.75rem - 30px);
+  left: calc(var(--read, 0) * (100% - 14px) - 11px);
+  width: 36px;
+  height: 30px;
+  padding: 6px 11px 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.wire-lark span {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  -webkit-mask: url('/img/logo.svg') center bottom / contain no-repeat;
+  mask: url('/img/logo.svg') center bottom / contain no-repeat;
+  transition: translate 0.2s;
+}
+
+.wire-lark:hover span {
+  translate: 0 -2px;
+}
+
+/* The minutes left fly beside the bird, on its right until it nears the end of the wire, then on its left. */
+.remaining {
+  position: absolute;
+  bottom: calc(-1.75rem + 3px);
+  left: calc(var(--read, 0) * (100% - 14px) + 22px);
+  color: var(--muted);
+  font: 500 0.7rem/1 var(--mono);
+  white-space: nowrap;
+}
+
+.remaining.before {
+  translate: calc(-100% - 30px);
+}
+
 /* The edges on both sides of the text: a hairline and a grip that follow you down the page. Drag one to set
    the width. */
 .edge {

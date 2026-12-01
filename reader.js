@@ -9,9 +9,10 @@
 // The Aa panel sets all of them too, for keyboards. Settings are saved in this browser under "reading",
 // and the inline script in template.html applies them before the page draws.
 //
-// Further down are three things a reader finds by accident: shrinking the text past its smallest size folds
-// the post into its outline, the post reopens where the reader stopped, and a double-click on a paragraph
-// dims the rest. photos.js lets a reader move the photos.
+// Further down are things a reader finds by accident: shrinking the text past its smallest size, or tapping
+// the skylark, folds the post into its outline; a skylark on a wire at the top shows how far along the reader
+// is and how many minutes are left; the post reopens where the reader stopped; and a double-click on a
+// paragraph dims the rest. photos.js lets a reader move the photos.
 const root = document.documentElement
 const column = document.querySelector('.column')
 const prose = document.querySelector('.prose')
@@ -270,8 +271,16 @@ for (const edge of column.querySelectorAll('.edge')) {
 }
 
 // 2. The skylark: carry it sideways and the column follows a beat behind. Drop it to leave the column there;
-// it settles on the left, centre or right when it's close.
+// it settles on the left, centre or right when it's close. Tap it for the outline.
 const lark = document.querySelector('.lark')
+
+// The outline opens from either skylark, and a second tap closes it. A post without headings has no outline,
+// so the bird only hops.
+function tapLark(bird) {
+  if (outline.open) return closeOutline()
+  if (headings.length >= 2) return openOutline(settings['--size'])
+  if (!reduceMotion) bird.animate([{ translate: '0 0' }, { translate: '0 -6px' }, { translate: '0 0' }], 300)
+}
 
 lark.addEventListener('pointerdown', (event) => {
   event.preventDefault()
@@ -297,7 +306,7 @@ lark.addEventListener('pointerdown', (event) => {
 
   const drop = () => {
     lark.removeEventListener('pointermove', move)
-    if (!moved) return lark.animate([{ translate: '0 0' }, { translate: '0 -6px' }, { translate: '0 0' }], 300)
+    if (!moved) return tapLark(lark)
 
     // Fly home: measure where the bird is, put it back on its perch, and animate the difference.
     const from = lark.getBoundingClientRect()
@@ -321,6 +330,9 @@ lark.addEventListener('pointerdown', (event) => {
   lark.addEventListener('pointerup', drop, { once: true })
   lark.addEventListener('pointercancel', drop, { once: true })
 })
+
+// Enter and Space click the button without any pointer events.
+lark.addEventListener('click', (event) => event.detail === 0 && tapLark(lark))
 
 lark.addEventListener('keydown', (event) => {
   const step = { ArrowLeft: -0.5, ArrowRight: 0.5 }[event.key]
@@ -426,6 +438,47 @@ function returnToPlace() {
   say('Back where you left off', 2500)
 }
 
+// Progress: once the top of the post is out of sight, a smaller skylark rides a wire along the top of the
+// screen, as far along as the reader is, with the minutes left at the end of the wire. The reading time under
+// the title counts down the same way. Tap the bird for the outline. Both stay still while the outline is open.
+const wire = column.querySelector('.wire')
+const minutes = document.querySelector('.minutes')
+const total = Number(minutes?.dataset.minutes)
+const words = blocks.map((block) => block.textContent.split(/\s+/).filter(Boolean).length)
+const allWords = words.reduce((sum, count) => sum + count, 0)
+
+function timeLeft() {
+  if (scrollY + innerHeight >= root.scrollHeight - 40) return 'Finished'
+  // A paragraph counts as read once it has passed the top third of the screen.
+  const unread = blocks.reduce((sum, block, index) => sum + (block.getBoundingClientRect().bottom > innerHeight * 0.3 ? words[index] : 0), 0)
+  if (unread === allWords) return `${total} min read`
+  const left = Math.round((total * unread) / allWords)
+  return left < 1 ? 'Under a minute left' : `${left} min left`
+}
+
+let progressFrame
+let shown
+function progress() {
+  progressFrame = null
+  if (outline.open) return
+  const read = clamp(scrollY / Math.max(1, root.scrollHeight - innerHeight), 0, 1)
+  wire.style.setProperty('--read', read)
+  const text = timeLeft()
+  const label = wire.querySelector('.remaining')
+  if (text !== shown) shown = minutes.textContent = label.textContent = text
+  label.classList.toggle('before', read > 0.7)
+}
+
+if (prose && minutes && allWords > 0) {
+  wire.hidden = false
+  // The wire shows only after the perch, with the skylark on it, has scrolled out of sight.
+  new IntersectionObserver(([entry]) => root.classList.toggle('aloft', !entry.isIntersecting)).observe(column.querySelector('.perch'))
+  addEventListener('scroll', () => (progressFrame ??= requestAnimationFrame(progress)), { passive: true })
+  addEventListener('resize', progress)
+  wire.querySelector('.wire-lark').addEventListener('click', (event) => tapLark(event.currentTarget))
+  progress()
+}
+
 // Focus: double-click a paragraph and the rest of the post dims. J and K or the arrow keys move along,
 // scrolling carries the focus with it, and Esc or another double-click ends it.
 let focused = null
@@ -497,7 +550,7 @@ returnToPlace()
 try {
   if (!localStorage.getItem('reading-hint')) {
     localStorage.setItem('reading-hint', '1')
-    const hint = matchMedia('(hover: hover)').matches ? 'Drag either edge of the text, or carry the skylark' : 'Pinch the text, or carry the skylark'
+    const hint = matchMedia('(hover: hover)').matches ? 'Drag either edge of the text, or carry the skylark' : 'Pinch the text, or tap the skylark'
     setTimeout(() => say(hint, 4500), 800)
   }
 } catch {}

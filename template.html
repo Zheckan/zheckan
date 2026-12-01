@@ -87,12 +87,19 @@
     <div class="column">
       <div class="perch">
         <span class="seat">
-          <button class="lark" type="button" aria-label="Skylark: carry it to move the text, or use the arrow keys"><span></span></button>
+          <button class="lark" type="button" aria-label="Skylark: tap for the outline, carry it or use the arrow keys to move the text"><span></span></button>
         </span>
         <a class="back" href="/">← Yevhenii Zhaivoronok</a>
       </div>
       <div class="edge left" aria-hidden="true"><span class="grip"></span></div>
       <div class="edge right" aria-hidden="true"><span class="grip"></span></div>
+      <!-- Once the top of the post scrolls away, a skylark rides a wire at the top of the screen to show how far
+           along the reader is. -->
+      <div class="wire" hidden>
+        <span class="travelled"></span>
+        <button class="wire-lark" type="button" aria-label="Open the outline"><span></span></button>
+        <span class="remaining"></span>
+      </div>
       <main>
         <h1>{{title}}</h1>
         {{meta}}

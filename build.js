@@ -142,9 +142,15 @@ const fill = (template, values) => template.replace(/\{\{(\w+)\}\}/g, (_, key) =
 const escape = (text) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
-export function readingTime(markdown) {
+export function readingMinutes(markdown) {
   const words = markdown.split(/\s+/).filter(Boolean).length
-  return `${Math.max(1, Math.round(words / WORDS_PER_MINUTE))} min read`
+  return Math.max(1, Math.round(words / WORDS_PER_MINUTE))
+}
+
+// reader.js counts the minutes down as the post is read, starting from data-minutes.
+function readingTime(markdown) {
+  const minutes = readingMinutes(markdown)
+  return `<span class="minutes" data-minutes="${minutes}">${minutes} min read</span>`
 }
 
 const longDate = (date) =>

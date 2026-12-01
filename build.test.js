@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { build, parsePost, readingTime } from './build.js'
+import { build, parsePost, readingMinutes } from './build.js'
 
 const HOMEPAGE = `<main>
   <!-- posts:start -->
@@ -44,7 +44,7 @@ test('a post becomes a page with its markdown rendered and its images next to it
   const page = await read(root, 'blog/wawtech/index.html')
   assert.match(page, /<title>WAWTech 2026 · Yevhenii Zhaivoronok<\/title>/)
   assert.match(page, /<strong>world<\/strong>/)
-  assert.match(page, /<time datetime="2026-11-20">20 November 2026<\/time> · 1 min read/)
+  assert.match(page, /<time datetime="2026-11-20">20 November 2026<\/time> · <span class="minutes" data-minutes="1">1 min read<\/span>/)
   assert.equal(await read(root, 'blog/wawtech/stage.jpg'), 'jpeg')
   await assert.rejects(read(root, 'blog/wawtech/index.md'))
 })
@@ -113,6 +113,6 @@ test('frontmatter reads quoted values and Windows line endings', () => {
 })
 
 test('reading time rounds to whole minutes and is never zero', () => {
-  assert.equal(readingTime(''), '1 min read')
-  assert.equal(readingTime('word '.repeat(1100)), '5 min read')
+  assert.equal(readingMinutes(''), 1)
+  assert.equal(readingMinutes('word '.repeat(1100)), 5)
 })
