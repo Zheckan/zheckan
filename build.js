@@ -12,15 +12,19 @@
 //
 //   The text, in markdown. ![The main stage](stage.jpg)
 //
-// Images and other files go in the same folder as the post. A post with `draft: true` is left
+// Images and other files go in the same folder as the post. Photos (JPEG, PNG or WebP) are resized for each
+// screen by images.js, and the post's first photo becomes its link preview. A post with `draft: true` is left
 // out of the build. `pnpm preview` serves the site with drafts and rebuilds it on every refresh.
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { marked } from 'marked'
+import { Marked } from 'marked'
+import { backgroundPhoto, PHOTO, postPhoto, previewImage } from './images.js'
 
-// The address the site lives at. The feed needs full links, because readers open them outside the site.
+// The address the site lives at. The feed, the sitemap and link previews need full links, because they're
+// opened outside the site. index.html has it too, in its link preview tags.
 const SITE_URL = 'https://zheckan.com'
+const DEFAULT_PREVIEW = '/img/og.jpg'
 const STATIC_FILES = ['index.html', '404.html', 'style.css', 'reader.js', 'photos.js', 'favicon.svg', 'img']
 // Pretext lays text out around moved photos (photos.js). Its browser modules are served as they are.
 const PRETEXT = dirname(fileURLToPath(import.meta.resolve('@chenglou/pretext')))
@@ -55,6 +59,10 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } =
   await mkdir(out)
   for (const file of STATIC_FILES) await cp(join(root, file), join(out, file), { recursive: true })
   await cp(PRETEXT, join(out, 'vendor', 'pretext'), { recursive: true, filter: (path) => !/\.(ts|map)$/.test(path) })
+  const backgrounds = await readdir(join(root, 'img', 'bg')).catch(() => [])
+  for (const name of backgrounds.filter((file) => PHOTO.test(file))) {
+    await backgroundPhoto(root, join(root, 'img', 'bg', name), join(out, 'img', 'bg'), name)
+  }
 
   const template = await readFile(join(root, 'template.html'), 'utf8')
   const posts = (await readPosts(join(root, 'posts')))
@@ -63,12 +71,24 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } =
 
   for (const post of posts) {
     const dir = join(out, 'blog', post.slug)
+    const url = `${siteUrl}/blog/${post.slug}/`
     await cp(post.dir, dir, { recursive: true, filter: (path) => !path.endsWith('.md') })
+
+    const photos = new Map()
+    for (const name of (await readdir(post.dir)).filter((file) => PHOTO.test(file))) {
+      photos.set(name, await postPhoto(root, join(post.dir, name), dir, name))
+    }
+    const first = [...post.body.matchAll(/!\[[^\]]*\]\(<?([^)\s>]+)/g)].map(([, href]) => decodeURI(href)).find((href) => photos.has(href))
+    if (first) await previewImage(root, join(post.dir, first), join(dir, 'preview.jpg'))
+
     const html = fill(template, {
       title: escape(post.title),
       description: escape(post.description || post.title),
+      url,
+      type: 'article',
+      image: first ? `${url}preview.jpg` : siteUrl + DEFAULT_PREVIEW,
       meta: `<p class="date"><time datetime="${post.date}">${longDate(post.date)}</time> · ${readingTime(post.body)}</p>`,
-      content: `<div class="prose">${marked.parse(post.body)}</div>`,
+      content: `<div class="prose">${markdown(photos).parse(post.body)}</div>`,
     })
     await writeFile(join(dir, 'index.html'), html)
   }
@@ -76,6 +96,9 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } =
   const blogIndex = fill(template, {
     title: 'Writing',
     description: 'Writing by Yevhenii Zhaivoronok.',
+    url: `${siteUrl}/blog/`,
+    type: 'website',
+    image: siteUrl + DEFAULT_PREVIEW,
     meta: '',
     content: list(posts),
   })
@@ -91,7 +114,37 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } =
   }
 
   await writeFile(join(out, 'rss.xml'), feed(posts, siteUrl))
+  await writeFile(join(out, 'sitemap.xml'), sitemap(posts, siteUrl))
+  await writeFile(join(out, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`)
   return posts
+}
+
+// Markdown with the post's photos drawn at the size each screen needs. Other images render as written.
+function markdown(photos) {
+  return new Marked({
+    renderer: {
+      image({ href, title, text }) {
+        const photo = photos.get(decodeURI(href))
+        if (!photo) return false
+        return (
+          `<img src="${photo.src}" srcset="${photo.srcset}" sizes="(max-width: 40rem) 100vw, 48rem" ` +
+          `width="${photo.width}" height="${photo.height}" alt="${escape(text)}"` +
+          (title ? ` title="${escape(title)}"` : '') +
+          ' loading="lazy" decoding="async" />'
+        )
+      },
+    },
+  })
+}
+
+function sitemap(posts, siteUrl) {
+  const pages = [
+    { loc: `${siteUrl}/`, lastmod: posts[0]?.date },
+    { loc: `${siteUrl}/blog/`, lastmod: posts[0]?.date },
+    ...posts.map((post) => ({ loc: `${siteUrl}/blog/${post.slug}/`, lastmod: post.date })),
+  ]
+  const urls = pages.map(({ loc, lastmod }) => `  <url>\n    <loc>${loc}</loc>${lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : ''}\n  </url>`)
+  return `<?xml version="1.0" encoding="utf-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`
 }
 
 async function readPosts(dir) {

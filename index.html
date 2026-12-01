@@ -8,10 +8,20 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="style.css" />
     <link rel="alternate" type="application/rss+xml" title="Yevhenii Zhaivoronok" href="/rss.xml" />
+    <link rel="canonical" href="https://zheckan.com/" />
+    <!-- How the site looks when its link is shared on LinkedIn, in Messages and so on. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Yevhenii Zhaivoronok" />
+    <meta property="og:title" content="Yevhenii Zhaivoronok · Full-stack Software Engineer" />
+    <meta property="og:description" content="Full-stack developer with a BSc in Computer Science (AI/ML) from the Polish-Japanese Academy of Information Technology." />
+    <meta property="og:url" content="https://zheckan.com/" />
+    <meta property="og:image" content="https://zheckan.com/img/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
     <script>
       // One random background photo per visit. Put the file in img/bg/ and add it here with its
       // width divided by its height. The caption is optional and shows in the bottom corner,
-      // e.g. { file: 'tatra.jpg', ratio: 1.78, caption: 'Tatra, 2026' }.
+      // e.g. { file: 'tatra.jpg', ratio: 1.78, caption: 'Tatra, 2026' }. The build makes the sizes
+      // picked below (images.js), so a phone downloads a small crop, not the full photo.
       const photos = [
         { file: 'statues.jpg', ratio: 0.75 },
         { file: 'fog.jpg', ratio: 1.78 },
@@ -31,10 +41,19 @@
       const choices = fitting.length > 0 ? fitting : photos
 
       if (choices.length > 0) {
-        const { file, caption = '' } = choices[Math.floor(Math.random() * choices.length)]
+        const { file, ratio, caption = '' } = choices[Math.floor(Math.random() * choices.length)]
+        // Past 2x, a darkened photo under film grain looks no sharper, and costs a lot more to download.
+        const density = Math.min(devicePixelRatio || 1, 2)
+        const name = file.replace(/\.\w+$/, '')
+        const fit = (sizes, needed) => sizes.find((size) => size >= needed) ?? sizes.at(-1)
+        // A tall screen sees only the middle of a wide photo, so it gets the 3:4 middle crop, sized by height.
+        const src =
+          screenRatio < 0.75 && ratio > 0.75
+            ? `${name}-tall-${fit([1000, 1600], innerHeight * density)}.webp`
+            : `${name}-${fit([1280, 1920, 2880], Math.max(innerWidth, innerHeight * ratio) * density)}.webp`
         const root = document.documentElement
         root.classList.add('has-photo')
-        root.style.setProperty('--photo', `url('img/bg/${file}')`)
+        root.style.setProperty('--photo', `url('img/bg/${src}')`)
         root.style.setProperty('--caption', JSON.stringify(caption))
       }
     </script>

@@ -4,8 +4,15 @@ import { cp, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import sharp from 'sharp'
 
 import { build, parsePost, readingMinutes } from './build.js'
+import { BACKGROUND_HEIGHTS, BACKGROUND_WIDTHS, TALL } from './images.js'
+
+const photo = (width, height) =>
+  sharp({ create: { width, height, channels: 3, background: '#777' } })
+    .jpeg()
+    .toBuffer()
 
 const HOMEPAGE = `<main>
   <!-- posts:start -->
@@ -32,11 +39,11 @@ async function site(posts) {
 
 const read = (root, path) => readFile(join(root, 'dist', path), 'utf8')
 
-test('a post becomes a page with its markdown rendered and its images next to it', async () => {
+test('a post becomes a page with its markdown rendered and its files next to it', async () => {
   const root = await site({
     wawtech: {
-      'index.md': '---\ntitle: WAWTech 2026\ndate: 2026-11-20\n---\n\nHello **world**. ![Stage](stage.jpg)\n',
-      'stage.jpg': 'jpeg',
+      'index.md': '---\ntitle: WAWTech 2026\ndate: 2026-11-20\n---\n\nHello **world**. [Slides](slides.pdf)\n',
+      'slides.pdf': 'pdf',
     },
   })
   await build({ root })
@@ -45,8 +52,101 @@ test('a post becomes a page with its markdown rendered and its images next to it
   assert.match(page, /<title>WAWTech 2026 · Yevhenii Zhaivoronok<\/title>/)
   assert.match(page, /<strong>world<\/strong>/)
   assert.match(page, /<time datetime="2026-11-20">20 November 2026<\/time> · <span class="minutes" data-minutes="1">1 min read<\/span>/)
-  assert.equal(await read(root, 'blog/wawtech/stage.jpg'), 'jpeg')
+  assert.equal(await read(root, 'blog/wawtech/slides.pdf'), 'pdf')
   await assert.rejects(read(root, 'blog/wawtech/index.md'))
+})
+
+test('a photo in a post is resized, and the page asks for the size the screen needs', async () => {
+  const root = await site({
+    wawtech: {
+      'index.md': '---\ntitle: WAWTech\ndate: 2026-11-20\n---\n\n![The "main" stage](stage.jpg)\n',
+      'stage.jpg': await photo(3000, 1500),
+    },
+  })
+  await build({ root })
+
+  const page = await read(root, 'blog/wawtech/index.html')
+  assert.match(page, /src="stage-1600.webp"/)
+  assert.match(page, /srcset="stage-640.webp 640w, stage-1024.webp 1024w, stage-1600.webp 1600w"/)
+  // The size is known before the photo loads, so the text below it doesn't jump.
+  assert.match(page, /width="1600" height="800"/)
+  assert.match(page, /alt="The &quot;main&quot; stage"/)
+  const { width } = await sharp(join(root, 'dist/blog/wawtech/stage-640.webp')).metadata()
+  assert.equal(width, 640)
+})
+
+test('a small photo is never enlarged', async () => {
+  const root = await site({
+    small: { 'index.md': '---\ntitle: Small\ndate: 2026-11-20\n---\n\n![Badge](badge.png)\n', 'badge.png': await photo(800, 600) },
+  })
+  await build({ root })
+  const page = await read(root, 'blog/small/index.html')
+  assert.match(page, /srcset="badge-640.webp 640w, badge-800.webp 800w"/)
+  assert.match(page, /width="800" height="600"/)
+})
+
+test('each post has a link preview, with its first photo when it has one', async () => {
+  const root = await site({
+    withPhoto: {
+      'index.md': '---\ntitle: With a photo\ndate: 2026-11-20\ndescription: Notes from the stage.\n---\n\n![Stage](stage.jpg)\n',
+      'stage.jpg': await photo(2000, 1500),
+    },
+    plain: { 'index.md': '---\ntitle: Plain\ndate: 2026-11-19\n---\n\nWords.\n' },
+  })
+  await build({ root, siteUrl: 'https://example.com' })
+
+  const page = await read(root, 'blog/withPhoto/index.html')
+  assert.match(page, /<link rel="canonical" href="https:\/\/example.com\/blog\/withPhoto\/" \/>/)
+  assert.match(page, /<meta property="og:title" content="With a photo" \/>/)
+  assert.match(page, /<meta property="og:description" content="Notes from the stage." \/>/)
+  assert.match(page, /<meta property="og:type" content="article" \/>/)
+  assert.match(page, /<meta property="og:image" content="https:\/\/example.com\/blog\/withPhoto\/preview.jpg" \/>/)
+  const preview = await sharp(join(root, 'dist/blog/withPhoto/preview.jpg')).metadata()
+  assert.deepEqual([preview.width, preview.height], [1200, 630])
+
+  assert.match(await read(root, 'blog/plain/index.html'), /<meta property="og:image" content="https:\/\/example.com\/img\/og.jpg" \/>/)
+})
+
+test('search engines get a sitemap of every published page, and robots.txt points to it', async () => {
+  const root = await site({
+    post: { 'index.md': '---\ntitle: Post\ndate: 2026-11-20\n---\n' },
+    draft: { 'index.md': '---\ntitle: Draft\ndate: 2026-11-21\ndraft: true\n---\n' },
+  })
+  await build({ root, siteUrl: 'https://example.com' })
+
+  const sitemap = await read(root, 'sitemap.xml')
+  assert.match(sitemap, /<loc>https:\/\/example.com\/<\/loc>/)
+  assert.match(sitemap, /<loc>https:\/\/example.com\/blog\/<\/loc>/)
+  assert.match(sitemap, /<loc>https:\/\/example.com\/blog\/post\/<\/loc>\s*<lastmod>2026-11-20<\/lastmod>/)
+  assert.doesNotMatch(sitemap, /draft/)
+  assert.match(await read(root, 'robots.txt'), /Sitemap: https:\/\/example.com\/sitemap.xml/)
+})
+
+test('the homepage asks only for photo sizes the build makes', async () => {
+  const homepage = await readFile(new URL('index.html', import.meta.url), 'utf8')
+  assert.ok(homepage.includes(`fit([${BACKGROUND_HEIGHTS.join(', ')}]`))
+  assert.ok(homepage.includes(`fit([${BACKGROUND_WIDTHS.join(', ')}]`))
+  assert.ok(homepage.includes(`screenRatio < ${TALL} && ratio > ${TALL}`))
+})
+
+test('each homepage photo comes in sizes for wide screens and a middle crop for phones', async () => {
+  const root = await site({})
+  await mkdir(join(root, 'img', 'bg'))
+  await writeFile(join(root, 'img', 'bg', 'wide.jpg'), await photo(2880, 1620))
+  await writeFile(join(root, 'img', 'bg', 'tall.jpg'), await photo(1500, 2000))
+  await build({ root })
+
+  const size = async (file) => {
+    const { width, height } = await sharp(join(root, 'dist/img/bg', file)).metadata()
+    return [width, height]
+  }
+  assert.deepEqual(await size('wide-1280.webp'), [1280, 720])
+  assert.deepEqual(await size('wide-2880.webp'), [2880, 1620])
+  assert.deepEqual(await size('wide-tall-1000.webp'), [750, 1000])
+  assert.deepEqual(await size('wide-tall-1600.webp'), [1200, 1600])
+  // A photo that's already tall needs no crop for phones, and a small one is not enlarged.
+  assert.deepEqual(await size('tall-2880.webp'), [1500, 2000])
+  await assert.rejects(size('tall-tall-1000.webp'))
 })
 
 test('drafts are left out unless asked for', async () => {
