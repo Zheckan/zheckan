@@ -29,9 +29,10 @@ The logo is the skylark in `img/logo.svg`.
 ## Development and verification
 
 - `pnpm test` runs every `*.test.js` with `node --test`.
-- `pnpm preview` serves the site with drafts on port 4173 and rebuilds on every page load.
+- `pnpm preview` serves the site with drafts on port 2442 and rebuilds on every page load.
   `pnpm preview:phone` also serves it to the Wi-Fi network. The owner often has their own preview running on
-  4173; start yours with `PORT=4174`, and stop it when done.
+  2442; start yours with `PORT=2443`, and stop only that one when done (`lsof -ti tcp:2443 -sTCP:LISTEN | xargs kill`),
+  never with `pkill`, which also stops the owner's.
 - Check UI changes in a browser at phone size with touch (390×844, 3x) as well as desktop. Reader gestures need
   real touch events, such as Playwright's `hasTouch` and CDP `Input.dispatchTouchEvent` for pinches.
 - CI runs `Tests` and `Build` as separate checks on every PR (`.github/workflows/ci.yml`). Labels come from

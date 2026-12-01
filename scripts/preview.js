@@ -1,4 +1,4 @@
-// `pnpm preview`: serves the site with drafts at http://localhost:4173 and rebuilds it each time a
+// `pnpm preview`: serves the site with drafts at http://localhost:2442 and rebuilds it each time a
 // page loads, so saving a post and refreshing the browser shows the change. For writing only, not for hosting.
 // `pnpm preview:phone` also lets other devices on the same Wi-Fi open it, to try the site on a real phone.
 import { networkInterfaces } from 'node:os'
@@ -6,7 +6,7 @@ import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname, join, normalize } from 'node:path'
 
-const PORT = Number(process.env.PORT) || 4173
+const PORT = Number(process.env.PORT) || 2442
 const PHONE = process.argv.includes('--phone')
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
