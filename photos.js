@@ -63,7 +63,10 @@ function prepare(block) {
 
   block.nodes = []
   const items = []
-  const walker = document.createTreeWalker(source, NodeFilter.SHOW_TEXT)
+  // Side notes stay out of the drawn lines; their numbers stay in.
+  const walker = document.createTreeWalker(source, NodeFilter.SHOW_TEXT, (node) =>
+    node.parentElement.closest('.aside-note') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+  )
   for (let node; (node = walker.nextNode()); ) {
     const style = getComputedStyle(node.parentElement)
     items.push({ text: node.data, font: `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}` })
