@@ -244,3 +244,15 @@ test('ordinary brackets and code are left alone', async () => {
   assert.match(html, /<code>f\(\(x\)\)<\/code>/)
   assert.match(html, /\(\(a\) b\)/)
 })
+
+test('HTML comments in a post are notes to self, left out of the page and the reading time', async () => {
+  const html = await prose(`<!-- TODO: ${'word '.repeat(500)} -->\nPublished text.\n\nMore <!-- inline --> text.`)
+  assert.doesNotMatch(html, /TODO|inline|<!--/)
+  assert.match(html, /Published text\./)
+  assert.match(html, /More\s+text\./)
+})
+
+test('a comment inside a code block is code, and stays', async () => {
+  const html = await prose('```html\n<!-- keep me -->\n<p>Hi</p>\n```')
+  assert.match(html, /&lt;!-- keep me --&gt;/)
+})

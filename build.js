@@ -14,7 +14,7 @@
 //
 //   The keynote ((I nearly missed it: the tram broke down at Rondo ONZ)) was the best talk of the day.
 //
-// Text in double brackets is a side note: background the reader can skip. It shows as a small number to tap
+// <!-- HTML comments --> are notes to self and are left out. Text in double brackets is a side note: background the reader can skip. It shows as a small number to tap
 // on a phone, and in the margin beside its line on a wide screen (reader.js).
 //
 // Images and other files go in the same folder as the post. Photos (JPEG, PNG or WebP) are resized for each
@@ -55,7 +55,13 @@ export function parsePost(source, file) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(meta.date ?? '')) {
     throw new Error(`${file}: the frontmatter needs a date written as YYYY-MM-DD`)
   }
-  return { title: meta.title, date: meta.date, description: meta.description ?? '', draft: meta.draft === 'true', body: match[2] }
+  // HTML comments are notes to self: they never reach the page, the feed or the reading time. Fenced code is
+  // left as written, since a comment there is part of the example.
+  const body = match[2]
+    .split(/^(```[\s\S]*?^```|~~~[\s\S]*?^~~~)/m)
+    .map((part, index) => (index % 2 ? part : part.replace(/<!--[\s\S]*?-->/g, '')))
+    .join('')
+  return { title: meta.title, date: meta.date, description: meta.description ?? '', draft: meta.draft === 'true', body }
 }
 
 export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } = {}) {
