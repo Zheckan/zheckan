@@ -1,7 +1,7 @@
 // Reading settings on post pages. Each one is a CSS variable or a data attribute on <html>:
 //
 //   --size      text size in px          pinch, or ⌘/Ctrl + scroll, on the text
-//   --measure   column width in em       drag the edge beside the text
+//   --measure   column width in em       drag either edge of the text
 //   --offset    0 left, 0.5 centre, 1 right   carry the column by the skylark
 //   data-font   sans or serif            the Aa panel
 //   data-theme  auto, light, dark or safelight   the Aa panel
@@ -39,7 +39,6 @@ function set(changes) {
     else root.setAttribute(key, value)
   }
   for (const input of form.querySelectorAll('input')) input.checked = String(settings[input.name]) === input.value
-  column.querySelector('.edge').classList.toggle('left', settings['--offset'] > 0.5)
 
   const stored = {}
   for (const [key, value] of Object.entries(settings)) {
@@ -218,7 +217,8 @@ column.addEventListener('touchcancel', endPinch)
 // Safari zooms the whole page on a pinch unless its own gesture event is cancelled.
 column.addEventListener('gesturestart', (event) => event.preventDefault())
 
-// 1. Width: drag the edge beside the text. It pulls towards the three preset widths.
+// 1. Width: drag either edge of the text. The other edge stays where it is, and a centred column stays centred.
+// The width pulls towards the three preset widths.
 function lettersPerLine(width) {
   const style = getComputedStyle(column.querySelector('.prose p') ?? column)
   const context = document.createElement('canvas').getContext('2d')
@@ -227,33 +227,47 @@ function lettersPerLine(width) {
   return Math.round(width / (context.measureText(sample).width / sample.length))
 }
 
-const edge = column.querySelector('.edge')
-edge.addEventListener('pointerdown', (event) => {
-  event.preventDefault()
-  edge.setPointerCapture(event.pointerId)
-  const { left, width: room } = page()
-  const offset = settings['--offset']
-  const size = settings['--size']
-  const anchorY = innerHeight / 2
+for (const edge of column.querySelectorAll('.edge')) {
+  edge.addEventListener('pointerdown', (event) => {
+    event.preventDefault()
+    edge.setPointerCapture(event.pointerId)
+    const { left: origin, width: room } = page()
+    const size = settings['--size']
+    const centred = settings['--offset'] === 0.5
+    const leftSide = edge.classList.contains('left')
+    // Where the column's edges are now, measured from the left of the page's content area.
+    const rect = column.getBoundingClientRect()
+    const start = rect.left - origin
+    const end = rect.right - origin
+    const anchorY = innerHeight / 2
 
-  const move = ({ clientX }) => {
-    const x = clientX - left
-    // The column's free space is shared out by --offset, so a centred column grows on both sides.
-    const width = edge.classList.contains('left') ? room - x / offset : (x - room * offset) / (1 - offset)
-    const measure = Math.round(nearest(clamp(width / size, 22, room / size), WIDTHS, 0.8) * 10) / 10
-    adjusting()
-    keepInPlace(anchorY, () => set({ '--measure': measure }))
-    say(`${lettersPerLine(Math.min(measure * size, room))} letters per line`)
-  }
-  const stop = () => {
-    edge.removeEventListener('pointermove', move)
-    root.classList.remove('dragging-edge')
-  }
-  root.classList.add('dragging-edge')
-  edge.addEventListener('pointermove', move)
-  edge.addEventListener('pointerup', stop, { once: true })
-  edge.addEventListener('pointercancel', stop, { once: true })
-})
+    const move = ({ clientX }) => {
+      // The edge moves as far as the pointer does, so it doesn't jump to the pointer when grabbed.
+      const moved = clientX - event.clientX
+      const x = clamp((leftSide ? start : end) + moved, 0, room)
+      let width = centred ? end - start + 2 * (leftSide ? -moved : moved) : leftSide ? end - x : x - start
+      width = nearest(clamp(width / size, 22, room / size), WIDTHS, 0.8) * size
+      const measure = Math.round((width / size) * 10) / 10
+      const changes = { '--measure': measure }
+      // The free space beside the column is shared out by --offset, so keeping one edge still means a new offset.
+      if (!centred && room - width > 1) {
+        const offset = clamp((leftSide ? end - width : start) / (room - width), 0, 1)
+        changes['--offset'] = Math.round(nearest(offset, POSITIONS, 0.02) * 1000) / 1000
+      }
+      adjusting()
+      keepInPlace(anchorY, () => set(changes))
+      say(`${lettersPerLine(Math.min(width, room))} letters per line`)
+    }
+    const stop = () => {
+      edge.removeEventListener('pointermove', move)
+      edge.classList.remove('held')
+    }
+    edge.classList.add('held')
+    edge.addEventListener('pointermove', move)
+    edge.addEventListener('pointerup', stop, { once: true })
+    edge.addEventListener('pointercancel', stop, { once: true })
+  })
+}
 
 // 2. The skylark: carry it sideways and the column follows a beat behind. Drop it to leave the column there;
 // it settles on the left, centre or right when it's close.
@@ -483,7 +497,7 @@ returnToPlace()
 try {
   if (!localStorage.getItem('reading-hint')) {
     localStorage.setItem('reading-hint', '1')
-    const hint = matchMedia('(hover: hover)').matches ? 'Drag the edge of the text, or carry the skylark' : 'Pinch the text, or carry the skylark'
+    const hint = matchMedia('(hover: hover)').matches ? 'Drag either edge of the text, or carry the skylark' : 'Pinch the text, or carry the skylark'
     setTimeout(() => say(hint, 4500), 800)
   }
 } catch {}

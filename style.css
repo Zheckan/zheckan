@@ -540,12 +540,12 @@ time {
   scale: 1.25;
 }
 
-/* The edge beside the text: a hairline and a grip that follow you down the page. Drag it to set the width. */
+/* The edges on both sides of the text: a hairline and a grip that follow you down the page. Drag one to set
+   the width. */
 .edge {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 100%;
   width: 32px;
   cursor: ew-resize;
   touch-action: none;
@@ -553,7 +553,10 @@ time {
 
 .edge.left {
   right: 100%;
-  left: auto;
+}
+
+.edge.right {
+  left: 100%;
 }
 
 .edge::before {
@@ -587,8 +590,8 @@ time {
 
 .edge:hover::before,
 .edge:hover .grip,
-.dragging-edge .edge::before,
-.dragging-edge .grip {
+.edge.held::before,
+.edge.held .grip {
   opacity: 1;
 }
 
