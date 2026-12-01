@@ -34,7 +34,8 @@ let building = rebuild()
 createServer(async (request, response) => {
   let path = normalize(decodeURIComponent(new URL(request.url, 'http://localhost').pathname))
   if (path.endsWith('/')) path += 'index.html'
-  if (path.endsWith('.html')) building = building.catch(() => {}).then(rebuild)
+  // A page, or a path with no extension, which may be a missing page that gets the fresh 404.
+  if (path.endsWith('.html') || !extname(path)) building = building.catch(() => {}).then(rebuild)
 
   try {
     await building

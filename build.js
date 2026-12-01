@@ -30,7 +30,7 @@ import { backgroundPhoto, PHOTO, postPhoto, previewImage } from './images.js'
 // opened outside the site. index.html has it too, in its link preview tags.
 const SITE_URL = 'https://zheckan.com'
 const DEFAULT_PREVIEW = '/img/og.jpg'
-const STATIC_FILES = ['index.html', '404.html', 'style.css', 'reader.js', 'photos.js', 'favicon.svg', 'img']
+const STATIC_FILES = ['index.html', '404.html', 'style.css', 'reader.js', 'photos.js', 'birds.js', 'favicon.svg', 'img']
 // Pretext lays text out around moved photos (photos.js). Its browser modules are served as they are.
 const PRETEXT = dirname(fileURLToPath(import.meta.resolve('@chenglou/pretext')))
 const HOMEPAGE_POSTS = 5
