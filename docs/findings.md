@@ -1,0 +1,30 @@
+# Findings
+
+This document records what agents and humans learn while working in this
+repository: concise, verified, project-wide surprises, recurring sources of
+confusion, and non-obvious constraints.
+
+## How to record
+
+- Verify before recording: run the command or read the file that proves it.
+- Record outcomes and durable facts, not the steps taken to discover them.
+  This document is not a work log.
+- Never record secrets or credentials.
+- Correct or remove a finding as soon as it stops being true. A stale finding
+  is worse than a missing one.
+- Keep each finding short enough that the next reader can act on it without
+  asking how.
+
+## FINDINGS
+
+- Cloudflare Pages builds with Node 22 unless `.node-version` says otherwise, and `import.meta.main` is
+  missing on older Node 22 releases. `build.js` checks `process.argv[1]` instead, so `pnpm build` never quietly
+  builds nothing.
+- `document.startViewTransition` rejects its `ready` and `finished` promises when the viewport changes mid-way,
+  for example when a phone rotates. Catch both, as `transition()` in `reader.js` does.
+- A touch listener that must call `preventDefault()` has to be registered, non-passive, before the touch starts.
+  Adding it in `pointerdown` is too late, and the page scrolls anyway (`photos.js`).
+- An `<img>` with `srcset` reports `naturalWidth` in CSS pixels at the density it picked, not the file's width.
+- sharp's prebuilt binaries can't decode HEIC. Post photos must be JPEG, PNG or WebP.
+- `main-protection` doesn't yet require the `Tests` and `Build` checks. Add them once the stacked PRs #1–#7 are
+  merged; requiring them earlier blocks merging PRs that predate the workflow.
