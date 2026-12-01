@@ -22,7 +22,8 @@ The logo is the skylark in `img/logo.svg`.
   The homepage photo sizes appear in both `images.js` and `index.html`; a test keeps them in step.
 - The site address lives in `SITE_URL` in `build.js` and in `index.html`'s link preview tags.
 - The owner's email address stays off the site and out of requests to outside services.
-- Work goes in stacked PRs, each based on the one before. The owner merges them bottom-up when they ask.
+- Work goes in stacked PRs, managed with `gh stack` (`gh stack add <branch>` for the next layer, `gh stack submit`
+  to push and open its PR in the GitHub stack). The owner merges them bottom-up when they ask.
 - New dependencies are pinned exactly, to a release at least two weeks old.
 
 ## Development and verification
