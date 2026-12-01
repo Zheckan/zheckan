@@ -166,3 +166,92 @@ time {
   color: var(--muted);
   font: 0.8rem var(--mono);
 }
+
+.more {
+  margin-top: 0.75rem;
+}
+
+/* Post pages and the blog index: plain light or dark, no photo, a narrower measure for reading. */
+.page main {
+  max-width: 40rem;
+}
+
+.back {
+  align-self: flex-start;
+  color: var(--muted);
+  font: 500 0.85rem var(--mono);
+  text-decoration: none;
+}
+
+.back:hover {
+  color: var(--fg);
+}
+
+.page h1 {
+  margin-bottom: 1.5rem;
+  font-size: clamp(2rem, 5vw, 2.75rem);
+  line-height: 1.1;
+}
+
+.date {
+  margin-top: -0.75rem;
+}
+
+.prose {
+  margin-top: 2.5rem;
+}
+
+.prose > * + * {
+  margin-top: 1.1em;
+}
+
+.prose h2,
+.prose h3 {
+  margin: 2em 0 0;
+  color: var(--fg);
+  font: 700 1.4rem/1.25 var(--sans);
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+
+.prose h3 {
+  font-size: 1.1rem;
+}
+
+.prose :is(ul, ol) {
+  padding-left: 1.25rem;
+}
+
+.prose li + li {
+  margin-top: 0.35em;
+}
+
+.prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+
+.prose blockquote {
+  padding-left: 1rem;
+  border-left: 2px solid var(--line);
+  color: var(--muted);
+}
+
+.prose code {
+  font: 0.875em var(--mono);
+}
+
+.prose pre {
+  overflow-x: auto;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  line-height: 1.45;
+}
+
+.prose hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+}
