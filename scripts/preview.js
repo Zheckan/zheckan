@@ -1,10 +1,13 @@
 // `pnpm preview`: serves the site with drafts at http://localhost:4173 and rebuilds it each time a
 // page loads, so saving a post and refreshing the browser shows the change. For writing only, not for hosting.
+// `pnpm preview:phone` also lets other devices on the same Wi-Fi open it, to try the site on a real phone.
+import { networkInterfaces } from 'node:os'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname, join, normalize } from 'node:path'
 
 const PORT = Number(process.env.PORT) || 4173
+const PHONE = process.argv.includes('--phone')
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css',
@@ -46,4 +49,11 @@ createServer(async (request, response) => {
   } catch {
     response.writeHead(404, { 'content-type': 'text/html; charset=utf-8' }).end(await readFile('dist/404.html'))
   }
-}).listen(PORT, '127.0.0.1', () => console.log(`Preview with drafts at http://localhost:${PORT}`))
+}).listen(PORT, PHONE ? '0.0.0.0' : '127.0.0.1', () => {
+  console.log(`Preview with drafts at http://localhost:${PORT}`)
+  if (!PHONE) return
+  const addresses = Object.values(networkInterfaces())
+    .flat()
+    .filter((net) => net.family === 'IPv4' && !net.internal)
+  for (const { address } of addresses) console.log(`On your phone, on the same Wi-Fi: http://${address}:${PORT}`)
+})

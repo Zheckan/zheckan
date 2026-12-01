@@ -728,6 +728,38 @@ main > :not(.prose),
   opacity: 0.18;
 }
 
+/* A pinch on a touch screen scales the column live. Past the smallest size the paragraphs fade, as a sign
+   that letting go folds the post into its outline. */
+.pinching .column {
+  transition: none;
+}
+
+.pinching .prose > :not(h2, h3),
+.pinching main > :not(.prose) {
+  opacity: calc(1 - var(--fold, 0) * 0.85);
+  transition: none;
+}
+
+/* The label that rides above the fingers during a pinch. */
+.pinch-label {
+  position: fixed;
+  z-index: 20;
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  background: var(--fg);
+  color: var(--bg);
+  font: 500 0.8rem var(--mono);
+  white-space: nowrap;
+  opacity: 0;
+  translate: -50% calc(-100% - 56px);
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.pinch-label.shown {
+  opacity: 1;
+}
+
 /* A label at the bottom of the screen that says what a gesture just changed. */
 .hud {
   position: fixed;

@@ -67,13 +67,23 @@ function adjusting() {
   adjustingTimer = setTimeout(() => root.classList.remove('adjusting'), 250)
 }
 
-// Keeps the paragraph at height y in the same place on screen while the text reflows around it.
+// Keeps the text at height y on the screen where it is while the text reflows: the block nearest to y,
+// and the same point within it, so a tall paragraph doesn't drift either.
 function keepInPlace(y, change) {
-  const x = column.getBoundingClientRect().left + 8
-  const anchor = document.elementFromPoint(x, y)?.closest('.prose > *, main > *')
-  const before = anchor?.getBoundingClientRect().top
+  const candidates = [...(prose?.children ?? []), ...document.querySelectorAll('main > :not(.prose)')]
+  let anchor = null
+  let closest = Infinity
+  for (const element of candidates) {
+    const rect = element.getBoundingClientRect()
+    const distance = rect.height === 0 ? Infinity : Math.max(rect.top - y, y - rect.bottom, 0)
+    if (distance < closest) [anchor, closest] = [element, distance]
+  }
+  const before = anchor?.getBoundingClientRect()
+  const share = before ? clamp((y - before.top) / before.height, 0, 1) : 0
   change()
-  if (anchor) scrollBy(0, anchor.getBoundingClientRect().top - before)
+  if (!anchor) return
+  const after = anchor.getBoundingClientRect()
+  scrollBy(0, after.top + share * after.height - (before.top + share * before.height))
 }
 
 // The content box of <body>, which the column moves and stretches inside.
@@ -118,25 +128,93 @@ column.addEventListener(
   { passive: false },
 )
 
+// On a touch screen the text follows the fingers. While pinching, the column scales around the point between
+// them like a photo, with a label at the fingers saying the size. Letting go sets that size and rewraps the
+// lines, keeping the paragraph under the fingers in place. Pinching past the smallest size fades the
+// paragraphs, and letting go then folds the post into its outline. In the outline, spreading two fingers
+// unfolds it.
 const spread = ([a, b]) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
-let pinch
+const middle = ([a, b]) => ({ x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 })
+const FOLD = 0.75 // pinching the text to this share of the smallest size folds the post
+const OPEN = 1.15 // spreading the outline this much opens the post again
+const fingers = document.querySelector('.pinch-label')
+let pinch = null
+
+function point(text, at) {
+  fingers.textContent = text
+  // Above the fingers, but never off the edge of the screen.
+  fingers.style.left = `${clamp(at.x, 100, innerWidth - 100)}px`
+  fingers.style.top = `${Math.max(at.y, 110)}px`
+  fingers.classList.add('shown')
+}
+
 column.addEventListener('touchstart', (event) => {
-  pinch = event.touches.length === 2 ? { spread: spread(event.touches), size: settings['--size'] } : null
+  if (event.touches.length !== 2) return
+  const at = middle(event.touches)
+  const rect = column.getBoundingClientRect()
+  pinch = { spread: spread(event.touches), size: settings['--size'], scale: 1, at, folding: false }
+  column.style.transformOrigin = `${at.x - rect.left}px ${at.y - rect.top}px`
+  root.classList.add('pinching')
 })
+
 column.addEventListener(
   'touchmove',
   (event) => {
     if (!pinch || event.touches.length !== 2) return
     event.preventDefault()
-    const [a, b] = event.touches
-    const scale = spread(event.touches) / pinch.spread
-    if (outline.open) return scale > 1.15 && closeOutline()
-    if (pinch.size * scale < MIN_SIZE * 0.7) return openOutline(pinch.size)
-    resize(pinch.size * scale, (a.clientY + b.clientY) / 2)
+    pinch.scale = spread(event.touches) / pinch.spread
+    pinch.at = middle(event.touches)
+
+    if (outline.open) {
+      column.style.scale = clamp(pinch.scale, 0.9, 1.25)
+      return point(pinch.scale > OPEN ? 'Let go to open the post' : 'Spread to open the post', pinch.at)
+    }
+
+    const size = pinch.size * pinch.scale
+    const canFold = headings.length >= 2
+    // 0 at the smallest size, 1 where letting go folds the post.
+    const fold = canFold ? clamp((MIN_SIZE - size) / (MIN_SIZE * (1 - FOLD)), 0, 1) : 0
+    if (fold === 1 && !pinch.folding) navigator.vibrate?.(8)
+    pinch.folding = fold === 1
+    root.style.setProperty('--fold', fold)
+    column.style.scale = clamp(size, canFold ? MIN_SIZE * FOLD : MIN_SIZE, 32) / pinch.size
+    if (fold === 1) point('Let go for the outline', pinch.at)
+    else if (fold > 0) point('Keep pinching for the outline', pinch.at)
+    else point(`${Math.round(clamp(size, MIN_SIZE, 32))}px`, pinch.at)
   },
   { passive: false },
 )
-column.addEventListener('touchend', () => (pinch = null))
+
+function endPinch(event) {
+  if (!pinch || event.touches.length >= 2) return
+  const { scale, size: before, at, folding } = pinch
+  pinch = null
+  fingers.classList.remove('shown')
+  root.classList.remove('pinching')
+  root.style.removeProperty('--fold')
+  const settle = () => {
+    column.style.scale = ''
+    column.style.transformOrigin = ''
+  }
+
+  if (outline.open) {
+    settle()
+    if (scale > OPEN) closeOutline()
+    return
+  }
+  if (folding) {
+    settle()
+    return openOutline(before)
+  }
+  const size = Math.round(clamp(before * scale, MIN_SIZE, 32) * 2) / 2
+  // A cross-fade from the scaled text to the rewrapped text, where the browser can.
+  transition(() => {
+    settle()
+    if (size !== before) keepInPlace(at.y, () => set({ '--size': size }))
+  })
+}
+column.addEventListener('touchend', endPinch)
+column.addEventListener('touchcancel', endPinch)
 // Safari zooms the whole page on a pinch unless its own gesture event is cancelled.
 column.addEventListener('gesturestart', (event) => event.preventDefault())
 
@@ -239,8 +317,11 @@ lark.addEventListener('keydown', (event) => {
 
 // Runs a change as a View Transition where the browser has them, so the page morphs instead of jumping.
 function transition(change) {
-  if (document.startViewTransition && !reduceMotion) document.startViewTransition(change)
-  else change()
+  if (!document.startViewTransition || reduceMotion) return change()
+  // The browser skips the animation if, say, the phone rotates halfway; the change itself still happens.
+  const run = document.startViewTransition(change)
+  run.ready.catch(() => {})
+  run.finished.catch(() => {})
 }
 
 // The outline: every paragraph folds away and the headings stay, numbered, with the section being read
@@ -262,7 +343,8 @@ function openOutline(sizeBefore) {
     }
     scrollTo(0, 0)
   })
-  say('The outline. Pick a heading, or zoom back in', 2500)
+  const touch = matchMedia('(hover: none)').matches
+  say(touch ? 'The outline. Tap a heading, or spread two fingers' : 'The outline. Pick a heading, or zoom back in', 2500)
 }
 
 function closeOutline(target = headings.find((heading) => heading.classList.contains('here'))) {
