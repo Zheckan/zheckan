@@ -4,7 +4,9 @@
   --fg: #1c1917;
   --muted: #78716c;
   --line: #e7e5e4;
-  --sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* SF Pro, Apple's system font, on every Apple device. Apple's licence doesn't allow serving it from a website,
+     so elsewhere it's used only if the reader has it installed, and otherwise the system's own font. */
+  --sans: -apple-system, BlinkMacSystemFont, 'SF Pro', 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   /* Reading fonts already on most computers, so nothing has to download. */
   --serif: 'Iowan Old Style', Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif;
@@ -340,6 +342,45 @@ time {
   line-height: 1.45;
 }
 
+/* reader.js wraps each code block with a copy button. The button stays out of sight until a mouse points at the
+   block; a touch screen can't point, so there it always shows, quietly. */
+.code {
+  position: relative;
+}
+
+.copy {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--muted);
+  font: 500 0.7rem/1 var(--mono);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.code:hover .copy,
+.copy:focus-visible,
+.copy.done {
+  opacity: 1;
+}
+
+.copy:hover,
+.copy.done {
+  border-color: var(--muted);
+  color: var(--fg);
+}
+
+@media (hover: none) {
+  .copy {
+    opacity: 1;
+  }
+}
+
 .prose hr {
   border: 0;
   border-top: 1px solid var(--line);
@@ -638,17 +679,31 @@ time {
 /* Side notes, written in double brackets. A small number in the text; tapped, the note opens under its line, set
    off by a rule. With room beside the column (data-notes is left or right, set by reader.js), every note floats
    into the margin beside its line, and pointing at either the number or the note lights up both. */
+/* The number is trimmed to its own height (cap height to baseline), so padding alone places it; a line box
+   would leave more room above a digit than below. Measured in Chrome and Safari, the digit still lands a little
+   low, hence less padding on top. One digit makes a circle, two a pill. */
 .aside-mark {
+  box-sizing: border-box;
+  min-width: calc(1.6em + 2px);
   margin: 0 0.15em;
-  padding: 0.2em 0.45em;
+  padding: 0.41em 0.3em 0.47em;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: none;
   color: var(--muted);
   font: 600 0.62em/1 var(--mono);
-  vertical-align: 0.35em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-box: trim-both cap alphabetic;
+  vertical-align: 0.3em;
   cursor: pointer;
   transition: color 0.15s, border-color 0.15s, background-color 0.15s;
+}
+
+@supports not (text-box: trim-both cap alphabetic) {
+  .aside-mark {
+    padding-block: 0.3em;
+  }
 }
 
 .aside-mark:hover,
