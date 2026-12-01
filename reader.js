@@ -12,8 +12,8 @@
 // Further down are things a reader finds by accident: shrinking the text past its smallest size, or tapping
 // the skylark, folds the post into its outline; a skylark on a wire at the top shows how far along the reader
 // is and how many minutes are left; the post reopens where the reader stopped; a double-click on a paragraph
-// dims the rest; side notes move into the margin when there's room; and code blocks have a copy button.
-// photos.js lets a reader move photos.
+// dims the rest, and with a mouse the focus follows the pointer; side notes move into the margin when there's
+// room; and code blocks have a copy button. photos.js lets a reader move photos.
 const root = document.documentElement
 const column = document.querySelector('.column')
 const prose = document.querySelector('.prose')
@@ -524,8 +524,10 @@ if (prose && minutes && allWords > 0) {
   progress()
 }
 
-// Focus: double-click a paragraph and the rest of the post dims. J and K or the arrow keys move along,
-// scrolling carries the focus with it, and Esc or another double-click ends it.
+// Focus: double-click a paragraph and the rest of the post dims. With a mouse, the focus then follows the
+// pointer up and down the text. J and K or the arrow keys move it too, and take over from the pointer until the
+// pointer really moves again, not just because the page scrolled under it. Scrolling carries the focus with it,
+// and Esc or another double-click ends it.
 let focused = null
 function focusOn(block, { scroll = true } = {}) {
   focused?.classList.remove('focused')
@@ -536,31 +538,62 @@ function focusOn(block, { scroll = true } = {}) {
   if (scroll) block.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' })
 }
 
+// The visible block at a height on the screen, or the nearest one when that height falls between blocks.
+function blockNear(y) {
+  return blocks.reduce(
+    (best, block) => {
+      const rect = block.getBoundingClientRect()
+      const distance = Math.max(rect.top - y, y - rect.bottom, 0)
+      return rect.height > 0 && distance < best.distance ? { block, distance } : best
+    },
+    { block: focused, distance: Infinity },
+  ).block
+}
+
+const TAKE_BACK = 24 // px the pointer must travel after a key before it steers the focus again
+let steering = 'keys' // 'pointer' while the focus follows the mouse
+let pointer = null // where the mouse last was, and pointerY if that was over the text
+let pointerY = null
+let keysAt = null
+let lastPointerType = 'mouse'
+addEventListener('pointerdown', (event) => (lastPointerType = event.pointerType), { capture: true })
+addEventListener('pointermove', (event) => {
+  if (event.pointerType === 'touch') return
+  pointer = { x: event.clientX, y: event.clientY }
+  pointerY = event.target.closest?.('.prose') ? event.clientY : null
+  if (!focused || outline.open || pointerY === null) return
+  if (steering === 'keys') {
+    if (keysAt && Math.hypot(pointer.x - keysAt.x, pointer.y - keysAt.y) < TAKE_BACK) return
+    steering = 'pointer'
+  }
+  const block = blockNear(pointerY)
+  if (block !== focused) focusOn(block, { scroll: false })
+})
+
 const blockAt = (target) => target.closest?.('.prose > *')
 prose?.addEventListener('dblclick', (event) => {
   const block = blockAt(event.target)
   if (outline.open || !block || event.target.closest('a, img, .aside, .copy')) return
   getSelection()?.removeAllRanges()
   focusOn(focused === block ? null : block, { scroll: false })
-  if (focused) say('Focus. J and K move it, Esc ends it', 2500)
+  steering = lastPointerType === 'touch' ? 'keys' : 'pointer'
+  keysAt = null
+  if (focused) say(steering === 'pointer' ? 'Focus follows the pointer. J and K move it, Esc ends it' : 'Focus. J and K move it, Esc ends it', 2500)
 })
 prose?.addEventListener('click', (event) => {
   const block = focused && blockAt(event.target)
   if (block && block !== focused && !event.target.closest('a, .aside, .copy')) focusOn(block, { scroll: false })
 })
 
+// After a scroll, the focus goes to the block under the pointer while the pointer steers, and otherwise to the
+// block in the middle of the screen.
 let focusTimer
 addEventListener('scroll', () => {
   if (!focused) return
   clearTimeout(focusTimer)
   focusTimer = setTimeout(() => {
-    const middle = innerHeight / 2
-    const near = blocks.reduce((best, block) => {
-      const rect = block.getBoundingClientRect()
-      const distance = Math.abs(rect.top + rect.height / 2 - middle)
-      return rect.height > 0 && distance < best.distance ? { block, distance } : best
-    }, { block: focused, distance: Infinity })
-    if (near.block !== focused) focusOn(near.block, { scroll: false })
+    const near = blockNear(steering === 'pointer' && pointerY !== null ? pointerY : innerHeight / 2)
+    if (near !== focused) focusOn(near, { scroll: false })
   }, 150)
 })
 
@@ -574,6 +607,8 @@ addEventListener('keydown', (event) => {
   const step = { j: 1, ArrowDown: 1, k: -1, ArrowUp: -1 }[event.key]
   if (!step) return
   event.preventDefault()
+  steering = 'keys'
+  keysAt = pointer
   const visible = blocks.filter((block) => block.getBoundingClientRect().height > 0)
   const next = visible[visible.indexOf(focused) + step]
   if (next) focusOn(next)
