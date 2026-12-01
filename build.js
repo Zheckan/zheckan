@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url'
 import { marked } from 'marked'
 
 // The address the site lives at. The feed needs full links, because readers open them outside the site.
-const SITE_URL = 'https://zheckan.pages.dev'
+const SITE_URL = 'https://zheckan.com'
 const STATIC_FILES = ['index.html', '404.html', 'style.css', 'reader.js', 'photos.js', 'favicon.svg', 'img']
 // Pretext lays text out around moved photos (photos.js). Its browser modules are served as they are.
 const PRETEXT = dirname(fileURLToPath(import.meta.resolve('@chenglou/pretext')))
@@ -156,7 +156,8 @@ function readingTime(markdown) {
 const longDate = (date) =>
   new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 
-if (import.meta.main) {
+// Run directly, as `pnpm build`, rather than imported by the tests or the preview.
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const posts = await build({ drafts: process.argv.includes('--drafts') })
   console.log(`Built dist/ with ${posts.length} post${posts.length === 1 ? '' : 's'}.`)
 }
