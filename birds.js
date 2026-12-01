@@ -19,7 +19,7 @@ document.body.append(flock)
 const GROUND = ['sit', 'look', 'peck-1', 'peck-2', 'hop-crouch', 'hop-air', 'takeoff']
 const FLIGHT = ['flap-1', 'flap-2', 'flap-3', 'flap-4', 'glide', 'land']
 const FLAP = 70 // ms per frame of a wingbeat
-const BEAK = 15 // px from a bird's feet to the tip of its beak when it pecks the ground
+const BEAK = 12 // px from a bird's feet to the tip of its beak when it pecks the ground
 
 // Seeds, from design/bird-frames/seeds/: mostly wheat, which skylarks like best, and the knotgrass and chickweed
 // seeds they turn to once the grain is gone. Each is [how often, viewBox, path].
@@ -90,7 +90,7 @@ const ledgeOf = (key) => ledges().find((ledge) => ledge.key === key)
 // Where a bird can stand on a ledge: its feet on the letters, or on the ground far enough from the edge of the
 // page for its tail and beak to show.
 const onLedge = (x, ledge) => {
-  const margin = ledge.key === 'ground' ? 18 : 6
+  const margin = ledge.key === 'ground' ? 15 : 6
   return clamp(x, ledge.left + margin, ledge.right - margin)
 }
 
@@ -229,7 +229,7 @@ function neighbours(bird, key) {
     .filter((other) => other !== bird && !other.away && (other.ledge === key || other.move?.ledge === key))
     .map((other) => (other.move?.ledge === key ? other.move.to.x : other.x))
 }
-const SPACE = 32 // px birds keep between them
+const SPACE = 26 // px birds keep between them
 const roomAt = (x, others) => others.every((other) => Math.abs(other - x) >= SPACE)
 
 // A spot beside a seed, on whichever side has room; failing that, the one farthest from the other birds.
@@ -286,7 +286,7 @@ function step(bird, now) {
     const air = clamp((t - 0.2) / 0.6, 0, 1)
     bird.x = lerp(move.from, move.to, air)
     pose(bird, t < 0.2 || t >= 0.8 ? 'hop-crouch' : 'hop-air')
-    draw(bird, Math.sin(air * Math.PI) * 5)
+    draw(bird, Math.sin(air * Math.PI) * 4)
   } else if (move.kind === 'peck') {
     pose(bird, t < 0.2 || (t >= 0.6 && t < 0.8) ? 'peck-1' : t < 0.6 ? 'peck-2' : 'sit')
     if (t >= 0.3 && move.seed && seeds.has(move.seed)) {

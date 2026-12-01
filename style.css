@@ -1038,7 +1038,7 @@ main > :not(.prose),
 /* Birds, from birds.js: a layer over the whole page that the pointer passes through. A bird's position is
    where its feet are. Its frames are two sprite sheets used as masks, so they take the text colour: ground
    poses in a 256×280 cell with the feet at (128, 270), and flight poses in a 256×256 cell, placed so the body
-   of a flying bird lines up with the body of a sitting one. Both are shown at 0.156 of that size. */
+   of a flying bird lines up with the body of a sitting one. Both are shown at an eighth of that size. */
 body:has(> .flock) {
   position: relative;
 }
@@ -1065,9 +1065,9 @@ body:has(> .flock) {
 }
 
 .bird {
-  width: 40px;
-  height: 43.75px;
-  margin: -42.19px 0 0 -20px;
+  width: 32px;
+  height: 35px;
+  margin: -33.75px 0 0 -16px;
 }
 
 .bird > span {
@@ -1085,10 +1085,10 @@ body:has(> .flock) {
 
 .bird .wings {
   display: none;
-  top: 9.69px;
-  left: -5.31px;
-  width: 40px;
-  height: 40px;
+  top: 7.75px;
+  left: -4.25px;
+  width: 32px;
+  height: 32px;
   mask-image: url('img/birds-flight.png');
   mask-size: 600% 100%;
   mask-position: calc(var(--frame, 0) * 100% / 5) 0;
