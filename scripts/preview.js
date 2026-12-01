@@ -1,12 +1,13 @@
 // `pnpm preview`: serves the site with drafts at http://localhost:4173 and rebuilds it each time a
 // page loads, so saving a post and refreshing the browser shows the change. For writing only, not for hosting.
+// `pnpm preview:phone` also lets other devices on the same Wi-Fi open it, to try the site on a real phone.
+import { networkInterfaces } from 'node:os'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname, join, normalize } from 'node:path'
 
-import { build } from '../build.js'
-
 const PORT = Number(process.env.PORT) || 4173
+const PHONE = process.argv.includes('--phone')
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css',
@@ -20,14 +21,20 @@ const TYPES = {
   '.gif': 'image/gif',
 }
 
-// Builds run one at a time, and files are served only after the latest build finishes,
+// Each build loads build.js fresh, so changes to the build itself show up without restarting.
+// Builds run one at a time, and files are served only after the latest one finishes,
 // because each build empties dist/ first.
-let building = build({ drafts: true })
+async function rebuild() {
+  const { build } = await import(`../build.js?${Date.now()}`)
+  await build({ drafts: true })
+}
+
+let building = rebuild()
 
 createServer(async (request, response) => {
   let path = normalize(decodeURIComponent(new URL(request.url, 'http://localhost').pathname))
   if (path.endsWith('/')) path += 'index.html'
-  if (path.endsWith('.html')) building = building.catch(() => {}).then(() => build({ drafts: true }))
+  if (path.endsWith('.html')) building = building.catch(() => {}).then(rebuild)
 
   try {
     await building
@@ -42,4 +49,11 @@ createServer(async (request, response) => {
   } catch {
     response.writeHead(404, { 'content-type': 'text/html; charset=utf-8' }).end(await readFile('dist/404.html'))
   }
-}).listen(PORT, '127.0.0.1', () => console.log(`Preview with drafts at http://localhost:${PORT}`))
+}).listen(PORT, PHONE ? '0.0.0.0' : '127.0.0.1', () => {
+  console.log(`Preview with drafts at http://localhost:${PORT}`)
+  if (!PHONE) return
+  const addresses = Object.values(networkInterfaces())
+    .flat()
+    .filter((net) => net.family === 'IPv4' && !net.internal)
+  for (const { address } of addresses) console.log(`On your phone, on the same Wi-Fi: http://${address}:${PORT}`)
+})

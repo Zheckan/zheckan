@@ -6,10 +6,12 @@
   "scripts": {
     "new": "node scripts/new-post.js",
     "preview": "node scripts/preview.js",
+    "preview:phone": "node scripts/preview.js --phone",
     "build": "node build.js",
     "test": "node --test"
   },
   "dependencies": {
+    "@chenglou/pretext": "1.0.0",
     "marked": "18.3.0"
   }
 }

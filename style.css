@@ -6,6 +6,8 @@
   --line: #e7e5e4;
   --sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  /* Reading fonts already on most computers, so nothing has to download. */
+  --serif: 'Iowan Old Style', Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif;
   /* How strong the film grain over photos is: 0 turns it off. */
   --grain: 0.25;
 }
@@ -17,6 +19,36 @@
     --muted: #a8a29e;
     --line: #292524;
   }
+}
+
+/* A theme picked in the reading settings beats the system one. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #fafaf9;
+  --fg: #1c1917;
+  --muted: #78716c;
+  --line: #e7e5e4;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0c0a09;
+  --fg: #f5f5f4;
+  --muted: #a8a29e;
+  --line: #292524;
+}
+
+/* A darkroom under a red safelight. Photos turn into red-lit prints. */
+:root[data-theme='safelight'] {
+  color-scheme: dark;
+  --bg: #110605;
+  --fg: #ff8c75;
+  --muted: #b8604e;
+  --line: #3b1610;
+}
+
+:root[data-theme='safelight'] .prose img {
+  filter: grayscale(1) sepia(1) saturate(5) hue-rotate(-30deg) brightness(0.7);
 }
 
 /* With a photo behind it, the text is always light, whatever the system theme. */
@@ -171,13 +203,63 @@ time {
   margin-top: 0.75rem;
 }
 
-/* Post pages and the blog index: plain light or dark, no photo, a narrower measure for reading. */
+/* Post pages and the blog index: plain light or dark, no photo.
+   The reading settings (reader.js) set these on <html>. The width is in em, so larger text gets a wider
+   column and each line keeps about the same number of words. --offset shares out the free space beside
+   the column: 0 puts it on the left, 0.5 in the centre, 1 on the right. */
+:root {
+  --size: 18px;
+  --measure: 32em;
+  --offset: 0;
+  --text-font: var(--sans);
+  --page-pad: clamp(16px, 6vw, 72px);
+}
+
+:root[data-font='serif'] {
+  --text-font: var(--serif);
+}
+
+.page {
+  transition: background-color 0.3s, color 0.3s;
+}
+
+.column {
+  position: relative;
+  width: min(100%, var(--measure));
+  margin-left: calc((100% - min(100%, var(--measure))) * var(--offset));
+  font: var(--size) / 1.65 var(--text-font);
+  touch-action: pan-x pan-y;
+  transition:
+    width 0.35s ease,
+    margin-left 0.35s ease;
+}
+
+/* While a gesture changes the column it follows the hand exactly. While the skylark carries it, it trails
+   a beat behind, and when the bird lets go it settles with a little overshoot. */
+.adjusting .column {
+  transition: none;
+}
+
+.carrying .column {
+  transition: margin-left 0.45s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.settling .column {
+  transition: margin-left 0.6s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
 .page main {
-  max-width: 40rem;
+  max-width: none;
+}
+
+.perch {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  margin-bottom: 3rem;
 }
 
 .back {
-  align-self: flex-start;
   color: var(--muted);
   font: 500 0.85rem var(--mono);
   text-decoration: none;
@@ -189,12 +271,19 @@ time {
 
 .page h1 {
   margin-bottom: 1.5rem;
-  font-size: clamp(2rem, 5vw, 2.75rem);
+  font-size: clamp(1.9em, 5vw, 2.5em);
   line-height: 1.1;
+}
+
+:root[data-font='serif'] .page h1 {
+  font-weight: 600;
+  letter-spacing: -0.015em;
 }
 
 .date {
   margin-top: -0.75rem;
+  color: var(--muted);
+  font: 500 0.85rem var(--mono);
 }
 
 .prose {
@@ -209,13 +298,13 @@ time {
 .prose h3 {
   margin: 2em 0 0;
   color: var(--fg);
-  font: 700 1.4rem/1.25 var(--sans);
+  font: 700 1.35em/1.25 var(--text-font);
   letter-spacing: -0.02em;
   text-transform: none;
 }
 
 .prose h3 {
-  font-size: 1.1rem;
+  font-size: 1.1em;
 }
 
 .prose :is(ul, ol) {
@@ -254,4 +343,552 @@ time {
 .prose hr {
   border: 0;
   border-top: 1px solid var(--line);
+}
+
+/* The Aa button and its panel of reading settings. */
+.reader-toggle {
+  position: absolute;
+  z-index: 5;
+  top: calc(var(--page-pad) - 0.45rem);
+  right: var(--page-pad);
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font: 500 0.95rem/1.2 var(--serif);
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.reader-toggle:hover,
+.reader-toggle:focus-visible {
+  border-color: var(--muted);
+  color: var(--fg);
+}
+
+.reader {
+  inset: auto;
+  top: calc(var(--page-pad) + 2rem);
+  right: var(--page-pad);
+  width: min(17.5rem, calc(100vw - 32px));
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.14);
+  font: 0.85rem/1.4 var(--sans);
+  transition:
+    opacity 0.15s,
+    translate 0.15s,
+    display 0.15s allow-discrete,
+    overlay 0.15s allow-discrete;
+}
+
+.reader:not(:popover-open) {
+  opacity: 0;
+  translate: 0 -4px;
+}
+
+@starting-style {
+  .reader:popover-open {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+.reader fieldset {
+  padding: 0;
+  border: 0;
+}
+
+.reader fieldset + fieldset {
+  margin-top: 0.85rem;
+}
+
+.reader legend {
+  margin-bottom: 0.4rem;
+  padding: 0;
+  color: var(--muted);
+  font: 600 0.68rem/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.options {
+  display: flex;
+  padding: 3px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+}
+
+.options label {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  height: 2rem;
+  border-radius: 7px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.options label:hover {
+  color: var(--fg);
+}
+
+.options label:has(:checked) {
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 0 0 1px color-mix(in srgb, var(--fg) 8%, transparent);
+}
+
+.options label:has(:focus-visible) {
+  outline: 2px solid var(--fg);
+  outline-offset: 1px;
+}
+
+.options input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.options svg {
+  width: 20px;
+  height: 14px;
+  fill: currentColor;
+}
+
+.options .frame {
+  fill: none;
+  stroke: currentColor;
+  stroke-opacity: 0.6;
+}
+
+/* On a phone the column already fills the screen, so width and position change nothing. */
+@media (max-width: 40rem) {
+  .reader .wide-screens {
+    display: none;
+  }
+}
+
+.options .serif {
+  font-family: var(--serif);
+}
+
+.reset {
+  margin-top: 0.9rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: 500 0.75rem var(--mono);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+
+.reset:hover {
+  color: var(--fg);
+}
+
+/* The skylark: a button on the perch beside the back link. Carried, it leaves its seat and follows the hand. */
+.seat {
+  flex: none;
+  width: 22px;
+  height: 26px;
+}
+
+.lark {
+  display: block;
+  width: 22px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--fg);
+  cursor: grab;
+  touch-action: none;
+  transition: translate 0.2s, rotate 0.2s, scale 0.2s;
+}
+
+.lark span {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  -webkit-mask: url('/img/logo.svg') center / contain no-repeat;
+  mask: url('/img/logo.svg') center / contain no-repeat;
+}
+
+.lark:hover {
+  translate: 0 -2px;
+}
+
+.lark.flying {
+  position: fixed;
+  z-index: 10;
+  cursor: grabbing;
+  transition: none;
+  rotate: -10deg;
+  scale: 1.25;
+}
+
+/* The wire: once the perch scrolls away, a small skylark rides a hairline at the top of the screen, as far
+   along as the reader is. The text fades out under it, and the minutes left sit at the end of the wire. */
+.wire {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.aloft .wire {
+  opacity: 1;
+}
+
+.aloft .wire-lark {
+  pointer-events: auto;
+}
+
+.outline .wire,
+.pinching .wire {
+  opacity: 0;
+}
+
+.wire::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(-1 * var(--page-pad)) auto;
+  height: 3.25rem;
+  background: linear-gradient(var(--bg) 55%, transparent);
+}
+
+.wire::after,
+.travelled {
+  content: '';
+  position: absolute;
+  top: 1.75rem;
+  left: 0;
+  height: 1px;
+  background: var(--line);
+}
+
+.wire::after {
+  right: 0;
+}
+
+.travelled {
+  z-index: 1;
+  width: calc(var(--read, 0) * 100%);
+  background: var(--muted);
+}
+
+.wire-lark {
+  position: absolute;
+  z-index: 1;
+  /* A bigger button than the bird, so a thumb finds it. */
+  top: calc(1.75rem - 30px);
+  left: calc(var(--read, 0) * (100% - 14px) - 11px);
+  width: 36px;
+  height: 30px;
+  padding: 6px 11px 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.wire-lark span {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  -webkit-mask: url('/img/logo.svg') center bottom / contain no-repeat;
+  mask: url('/img/logo.svg') center bottom / contain no-repeat;
+  transition: translate 0.2s;
+}
+
+.wire-lark:hover span {
+  translate: 0 -2px;
+}
+
+/* The minutes left fly beside the bird, on its right until it nears the end of the wire, then on its left. */
+.remaining {
+  position: absolute;
+  bottom: calc(-1.75rem + 3px);
+  left: calc(var(--read, 0) * (100% - 14px) + 22px);
+  color: var(--muted);
+  font: 500 0.7rem/1 var(--mono);
+  white-space: nowrap;
+}
+
+.remaining.before {
+  translate: calc(-100% - 30px);
+}
+
+/* The edges on both sides of the text: a hairline and a grip that follow you down the page. Drag one to set
+   the width. */
+.edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 32px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.edge.left {
+  right: 100%;
+}
+
+.edge.right {
+  left: 100%;
+}
+
+.edge::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: var(--line);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.grip {
+  position: sticky;
+  top: calc(50vh - 20px);
+  display: block;
+  width: 4px;
+  height: 40px;
+  margin: 0 auto;
+  border-radius: 2px;
+  background: var(--muted);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.column:hover .grip {
+  opacity: 0.3;
+}
+
+.edge:hover::before,
+.edge:hover .grip,
+.edge.held::before,
+.edge.held .grip {
+  opacity: 1;
+}
+
+/* No hover on touch screens, and a phone's column already fills the width, so the edge is for mice only. */
+@media (hover: none), (max-width: 40rem) {
+  .edge {
+    display: none;
+  }
+}
+
+/* Photos a reader can carry into the text (photos.js). A flowed paragraph hides its original text, still
+   there for screen readers, and shows the lines Pretext laid out around the photo. */
+.prose {
+  position: relative;
+}
+
+.prose > p > img {
+  cursor: grab;
+  -webkit-touch-callout: none;
+}
+
+.prose img.free {
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+  cursor: grab;
+  transition: box-shadow 0.2s;
+}
+
+.prose img.lifted {
+  cursor: grabbing;
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.25);
+}
+
+.prose > .emptied {
+  display: none;
+}
+
+.flowing {
+  position: relative;
+}
+
+.flowing > .source {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.flowing > .lines > span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: pre;
+}
+
+/* The outline: shrinking the text past its smallest size leaves only the headings, numbered. */
+.outline .prose > :not(h2, h3) {
+  display: none;
+}
+
+.outline .prose {
+  counter-reset: section;
+}
+
+.outline .prose > :is(h2, h3) {
+  display: flex;
+  gap: 0.9rem;
+  align-items: baseline;
+  margin: 0;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 1.3rem;
+  cursor: pointer;
+  counter-increment: section;
+  transition: color 0.15s;
+}
+
+.outline .prose > h3 {
+  padding-left: 1.6rem;
+  font-size: 1.05rem;
+}
+
+.outline .prose > :is(h2, h3)::before {
+  content: counter(section, decimal-leading-zero);
+  font: 500 0.75rem var(--mono);
+}
+
+.outline .prose > :is(h2, h3):is(:hover, :focus-visible, .here) {
+  color: var(--fg);
+}
+
+.outline .prose > .here::after {
+  content: '← you were here';
+  margin-left: auto;
+  color: var(--muted);
+  font: 500 0.75rem var(--mono);
+  white-space: nowrap;
+}
+
+/* Where the reader stopped last time: a mark beside the paragraph that fades away. */
+.left-off {
+  position: relative;
+}
+
+.left-off::before {
+  content: '';
+  position: absolute;
+  top: 0.2em;
+  bottom: 0.2em;
+  left: -0.9rem;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--fg);
+  animation: fade-out 1.2s ease 4s forwards;
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Focus: one paragraph at full strength, the rest of the page faded back. */
+.prose > *,
+main > :not(.prose),
+.perch {
+  transition: opacity 0.35s;
+}
+
+.focusing .prose > :not(.focused),
+.focusing main > :not(.prose),
+.focusing .perch {
+  opacity: 0.18;
+}
+
+/* A pinch on a touch screen scales the column live. Past the smallest size the paragraphs fade, as a sign
+   that letting go folds the post into its outline. */
+.pinching .column {
+  transition: none;
+}
+
+.pinching .prose > :not(h2, h3),
+.pinching main > :not(.prose) {
+  opacity: calc(1 - var(--fold, 0) * 0.85);
+  transition: none;
+}
+
+/* The label that rides above the fingers during a pinch. */
+.pinch-label {
+  position: fixed;
+  z-index: 20;
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  background: var(--fg);
+  color: var(--bg);
+  font: 500 0.8rem var(--mono);
+  white-space: nowrap;
+  opacity: 0;
+  translate: -50% calc(-100% - 56px);
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.pinch-label.shown {
+  opacity: 1;
+}
+
+/* A label at the bottom of the screen that says what a gesture just changed. */
+.hud {
+  position: fixed;
+  bottom: 1.75rem;
+  left: 50%;
+  z-index: 20;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  background: var(--fg);
+  color: var(--bg);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  font: 500 0.8rem var(--mono);
+  text-align: center;
+  opacity: 0;
+  translate: -50% 6px;
+  pointer-events: none;
+  transition: opacity 0.2s, translate 0.2s;
+}
+
+.hud.shown {
+  opacity: 1;
+  translate: -50% 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page,
+  .column,
+  .reader,
+  .lark,
+  .hud {
+    transition: none !important;
+  }
 }

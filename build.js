@@ -15,13 +15,17 @@
 // Images and other files go in the same folder as the post. A post with `draft: true` is left
 // out of the build. `pnpm preview` serves the site with drafts and rebuilds it on every refresh.
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { marked } from 'marked'
 
 // The address the site lives at. The feed needs full links, because readers open them outside the site.
 const SITE_URL = 'https://zheckan.pages.dev'
-const STATIC_FILES = ['index.html', '404.html', 'style.css', 'favicon.svg', 'img']
+const STATIC_FILES = ['index.html', '404.html', 'style.css', 'reader.js', 'photos.js', 'favicon.svg', 'img']
+// Pretext lays text out around moved photos (photos.js). Its browser modules are served as they are.
+const PRETEXT = dirname(fileURLToPath(import.meta.resolve('@chenglou/pretext')))
 const HOMEPAGE_POSTS = 5
+const WORDS_PER_MINUTE = 220
 const LIST_MARKERS = /(<!-- posts:start -->)[\s\S]*?(<!-- posts:end -->)/
 
 export function parsePost(source, file) {
@@ -50,6 +54,7 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } =
   await rm(out, { recursive: true, force: true })
   await mkdir(out)
   for (const file of STATIC_FILES) await cp(join(root, file), join(out, file), { recursive: true })
+  await cp(PRETEXT, join(out, 'vendor', 'pretext'), { recursive: true, filter: (path) => !/\.(ts|map)$/.test(path) })
 
   const template = await readFile(join(root, 'template.html'), 'utf8')
   const posts = (await readPosts(join(root, 'posts')))
@@ -62,7 +67,7 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } =
     const html = fill(template, {
       title: escape(post.title),
       description: escape(post.description || post.title),
-      meta: `<p class="date"><time datetime="${post.date}">${longDate(post.date)}</time></p>`,
+      meta: `<p class="date"><time datetime="${post.date}">${longDate(post.date)}</time> · ${readingTime(post.body)}</p>`,
       content: `<div class="prose">${marked.parse(post.body)}</div>`,
     })
     await writeFile(join(dir, 'index.html'), html)
@@ -136,6 +141,17 @@ const fill = (template, values) => template.replace(/\{\{(\w+)\}\}/g, (_, key) =
 
 const escape = (text) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+export function readingMinutes(markdown) {
+  const words = markdown.split(/\s+/).filter(Boolean).length
+  return Math.max(1, Math.round(words / WORDS_PER_MINUTE))
+}
+
+// reader.js counts the minutes down as the post is read, starting from data-minutes.
+function readingTime(markdown) {
+  const minutes = readingMinutes(markdown)
+  return `<span class="minutes" data-minutes="${minutes}">${minutes} min read</span>`
+}
 
 const longDate = (date) =>
   new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
