@@ -1,13 +1,11 @@
 import { readFileSync } from 'node:fs'
+import { askClef, clefCredentials, questionId } from './clef.mjs'
 
-// Same request and answers as clef, cheaper, and about 30% faster here. On 10 sample issues it matched clef's labels on 6.
-const MODEL = 'clef-omni'
+// clef.mjs asks clef-omni: same request and answers as clef, cheaper, and about 30% faster here. On 10 sample
+// issues it matched clef's labels on 6.
 // Tested with clef on 14 issues: every vague one scored 0.15 or lower on every label, and real second labels scored 0.66 to 0.76.
 // clef-omni kept that gap: a vague issue scored 0.02 or lower, and every expected label scored 0.57 or higher.
 export const THRESHOLD = 0.5
-
-// Clef rejects the whole request if a question id has anything but letters, digits, `_`, `.`, or `-`.
-const questionId = (label) => label.replace(/[^A-Za-z0-9_.-]/g, '_')
 
 /** One `noul` question per label, so an issue that is both a bug and a security hole can get both. */
 export function questionsFor(groups) {
@@ -56,30 +54,17 @@ export function splitKnown(labels, defined) {
 const readConfig = (name) => JSON.parse(readFileSync(new URL(`../.github/${name}`, import.meta.url), 'utf8'))
 
 async function typeLabels(event, item) {
-  const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_AI_TOKEN: token } = process.env
-  if (!account || !token) {
+  const credentials = clefCredentials()
+  if (!credentials) {
     console.log('No Cloudflare credentials, so no type label.')
     return []
   }
 
   const groups = readConfig('clef-labels.json')
-  const response = await fetch(
-    `https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/@cf/cloudflare/${MODEL}`,
-    {
-      method: 'POST',
-      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-      body: JSON.stringify({
-        model: MODEL,
-        state: { kind: event.issue ? 'issue' : 'pull request', title: item.title, description: item.body ?? '' },
-        questions: questionsFor(groups),
-      }),
-    },
-  )
-  if (!response.ok) throw new Error(`Clef answered ${response.status}: ${await response.text()}`)
-
-  const { result } = await response.json()
-  console.log(`Clef answers: ${JSON.stringify(result.answers)}`)
-  return labelsFrom(result.answers, groups)
+  const state = { kind: event.issue ? 'issue' : 'pull request', title: item.title, description: item.body ?? '' }
+  const answers = await askClef(credentials, state, questionsFor(groups))
+  console.log(`Clef answers: ${JSON.stringify(answers)}`)
+  return labelsFrom(answers, groups)
 }
 
 async function everyPage(github, path) {

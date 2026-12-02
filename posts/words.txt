@@ -1,0 +1,5 @@
+# Words Harper, the spelling checker in scripts/post-review.mjs, should accept: names it doesn't know.
+# One per line.
+DOU
+WAWTech
+DOU's
