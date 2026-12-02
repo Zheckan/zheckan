@@ -4,6 +4,12 @@
 // seed to seed, and fly off when they're done. They startle when a pointer moves close or a tap lands beside
 // them, and come back once it's quiet. With reduced motion the skylark only sits there.
 //
+// A page can also have a power line with swallows on it, hung clear of the element marked data-wire: across the
+// top right corner when there's room beside it, or across the page below it. The wire sags and sways under the
+// birds' weight, and a tap on it plucks it. Swallows don't eat seeds. They sit, look round, preen and shuffle
+// along, edge away when the skylark drops in, and come back after a fright.
+//
+//   <main data-wire>                             the wire keeps clear of the main text
 //   <h1 data-ledge data-perch="0.85">404</h1>   the skylark's home, 85% of the way along the letters
 //
 // Everything is in page coordinates, in a layer over the whole page that ignores the pointer.
@@ -14,9 +20,14 @@ flock.className = 'flock'
 flock.setAttribute('aria-hidden', 'true')
 document.body.append(flock)
 
-// Stop-frame poses, drawn with an image generator in the style of the logo (design/bird-frames/), in the order
-// of the two sprite sheets scripts/bird-sprites.js makes: img/birds-ground.png and img/birds-flight.png.
-const GROUND = ['sit', 'look', 'peck-1', 'peck-2', 'hop-crouch', 'hop-air', 'takeoff']
+// Stop-frame poses, drawn with an image generator in the style of the logo (design/bird-frames/ and
+// design/wire-birds/), in the order of the sprite sheets scripts/bird-sprites.js makes. Each kind has a sheet of
+// poses standing or perched, and one of poses in flight, in the same order for both. `weight` is how much a bird
+// pulls the wire down.
+const KINDS = {
+  lark: { ground: ['sit', 'look', 'peck-1', 'peck-2', 'hop-crouch', 'hop-air', 'takeoff'], rest: 'sit', weight: 4 },
+  swallow: { ground: ['perch', 'look', 'preen', 'fluff', 'step', 'crouch', 'takeoff'], rest: 'perch', weight: 1 },
+}
 const FLIGHT = ['flap-1', 'flap-2', 'flap-3', 'flap-4', 'glide', 'land']
 const FLAP = 70 // ms per frame of a wingbeat
 const BEAK = 12 // px from a bird's feet to the tip of its beak when it pecks the ground
@@ -165,14 +176,14 @@ function eat(seed) {
 // Birds. One lives here: it sits on its perch, joins in when there are seeds, and comes home afterwards.
 // Others come only for seeds, and leave a few seconds after the last one.
 const birds = new Set()
-function makeBird(home) {
+function makeBird(home, kind = 'lark') {
   const el = document.createElement('div')
-  el.className = 'bird'
+  el.className = `bird ${kind}`
   el.innerHTML = '<span class="pose"></span><span class="wings"></span>'
   flock.append(el)
-  const bird = { el, home, x: 0, y: 0, facing: 1, ledge: null, move: null, next: 0, away: false, fed: 0, patience: 0 }
+  const bird = { el, home, kind, x: 0, y: 0, facing: 1, ledge: null, move: null, next: 0, away: false, fed: 0, patience: 0 }
   birds.add(bird)
-  pose(bird, 'sit')
+  pose(bird, KINDS[kind].rest)
   return bird
 }
 
@@ -184,10 +195,11 @@ function draw(bird, lift = 0) {
 function pose(bird, name) {
   if (bird.pose === name) return
   bird.pose = name
-  const ground = GROUND.indexOf(name)
+  const ground = KINDS[bird.kind].ground.indexOf(name)
   bird.el.classList.toggle('flying', ground < 0)
   bird.el.style.setProperty('--frame', ground < 0 ? FLIGHT.indexOf(name) : ground)
 }
+const rest = (bird) => pose(bird, KINDS[bird.kind].rest)
 
 // Every move ends standing, and `rest` is how long the bird then stays still.
 function hop(bird, x, now, rest = rand(60, 260)) {
@@ -204,19 +216,21 @@ function look(bird, now, rest) {
 }
 
 // Flight follows a curve that rises between the two points: birds swoop in from above and climb away.
-function fly(bird, x, y, now, { ledge = null, leaving = false, fast = false } = {}) {
+// A flutter rises straight up and drops back to the same spot.
+function fly(bird, x, y, now, { ledge = null, leaving = false, fast = false, rise = 0 } = {}) {
   const distance = Math.hypot(x - bird.x, y - bird.y)
   const takeoff = bird.ledge !== null
-  bird.facing = x >= bird.x ? 1 : -1
+  if (Math.abs(x - bird.x) > 1) bird.facing = x >= bird.x ? 1 : -1
   bird.ledge = null
+  if (takeoff) wakeWire()
   bird.move = {
     takeoff,
     kind: 'fly',
     from: { x: bird.x, y: bird.y },
-    via: { x: (bird.x + x) / 2, y: Math.min(bird.y, y) - Math.min(140, distance * 0.35) },
+    via: { x: (bird.x + x) / 2, y: Math.min(bird.y, y) - (rise || Math.min(140, distance * 0.35)) },
     to: { x, y },
     start: now,
-    end: now + clamp(distance / (fast ? 800 : 480), 0.45, 2.4) * 1000,
+    end: now + (rise ? rand(450, 650) : clamp(distance / (fast ? 800 : 480), 0.45, 2.4) * 1000),
     ledge,
     leaving,
     fast,
@@ -281,7 +295,19 @@ function enter(bird, now) {
 function step(bird, now) {
   const move = bird.move
   const t = clamp((now - move.start) / (move.end - move.start), 0, 1)
-  if (move.kind === 'hop') {
+  if (bird.ledge === 'wire') {
+    bird.y = wireY(bird.x)
+    draw(bird)
+  }
+  if (move.kind === 'shuffle') {
+    // A swallow's sidestep along the wire: two small steps.
+    bird.x = lerp(move.from, move.to, t)
+    bird.y = wireY(bird.x)
+    pose(bird, t < 0.25 || (t >= 0.5 && t < 0.75) ? 'step' : 'perch')
+    draw(bird)
+  } else if (move.kind === 'still') {
+    pose(bird, move.pose)
+  } else if (move.kind === 'hop') {
     // Crouch, spring, and land on bent legs.
     const air = clamp((t - 0.2) / 0.6, 0, 1)
     bird.x = lerp(move.from, move.to, air)
@@ -296,9 +322,11 @@ function step(bird, now) {
   } else if (move.kind === 'look') {
     pose(bird, 'look')
   } else {
-    // Arriving birds slow down, glide the last stretch and brake to land; leaving birds speed up.
+    // Arriving birds slow down, glide the last stretch and brake to land; leaving birds speed up. The wire
+    // moves, so a bird landing on it aims for where it is now.
     const e = move.leaving ? t * t : 1 - (1 - t) * (1 - t)
     const { from, via, to } = move
+    if (move.ledge === 'wire') to.y = wireY(to.x)
     bird.x = (1 - e) * (1 - e) * from.x + 2 * (1 - e) * e * via.x + e * e * to.x
     bird.y = (1 - e) * (1 - e) * from.y + 2 * (1 - e) * e * via.y + e * e * to.y
     const elapsed = now - move.start
@@ -310,15 +338,16 @@ function step(bird, now) {
   }
   if (t < 1) return
   bird.move = null
-  pose(bird, 'sit')
+  rest(bird)
   if (move.kind !== 'fly') {
     draw(bird)
     bird.next = now + move.rest
   } else if (move.leaving) {
-    if (bird.home) {
+    // The skylark and the swallows live here, and come back.
+    if (bird.home || bird.kind === 'swallow') {
       bird.away = true
       bird.el.hidden = true
-      bird.next = now + rand(12000, 25000)
+      bird.next = now + (bird.home ? rand(12000, 25000) : rand(3500, 11000))
     } else {
       bird.el.remove()
       birds.delete(bird)
@@ -326,6 +355,11 @@ function step(bird, now) {
   } else {
     bird.ledge = move.ledge
     bird.fed = now
+    if (bird.ledge === 'wire') {
+      bird.y = wireY(bird.x)
+      // A landing tugs the wire down.
+      tug(bird.x, KINDS[bird.kind].weight * 40)
+    }
     draw(bird)
     bird.next = now + rand(200, 600)
   }
@@ -335,6 +369,8 @@ const nearest = (list, x, y) => list.reduce((a, b) => (Math.hypot(b.x - x, b.y -
 
 // What a sitting bird does next: eat a seed on its ledge, fly to seeds elsewhere, go home, leave, or idle.
 function decide(bird, now) {
+  if (bird.kind === 'swallow') return perched(bird, now)
+  if (bird.ledge === 'wire' && now < bird.stay && seeds.size === 0) return sitOnWire(bird, now)
   const food = [...seeds].filter((seed) => seed.ledge && (!seed.eater || seed.eater === bird))
   // A seed nearer another bird on this ledge is that bird's.
   const others = neighbours(bird, bird.ledge)
@@ -363,13 +399,15 @@ function decide(bird, now) {
   idle(bird, now)
 }
 
-// Pecks at nothing, looks back over its shoulder, turns round, or shuffles along.
+// Pecks at nothing, looks back over its shoulder, turns round, or shuffles along. Now and then the skylark
+// drops in on the wire.
 function idle(bird, now) {
   const roll = Math.random()
   const rest = rand(1200, 3500)
   const ledge = ledgeOf(bird.ledge)
   const x = ledge && onLedge(bird.x + rand(-10, 10), ledge)
-  if (roll < 0.35) peck(bird, null, now, rest)
+  if (bird.home && wire && Math.random() < 0.12) visitWire(bird, now)
+  else if (roll < 0.35) peck(bird, null, now, rest)
   else if (roll < 0.6) look(bird, now, rest)
   else if (roll < 0.8 || !ledge || !roomAt(x, neighbours(bird, bird.ledge))) {
     bird.facing *= -1
@@ -382,6 +420,16 @@ let quietUntil = 0
 let nextArrival = 0
 function arrivals(now) {
   if (now < quietUntil) return
+  for (const bird of birds) {
+    if (bird.kind === 'swallow' && bird.away && now >= bird.next) {
+      const x = wireSpot(bird)
+      if (x === null) bird.next = now + rand(2000, 5000)
+      else {
+        enter(bird, now)
+        fly(bird, x, wireY(x), now, { ledge: 'wire' })
+      }
+    }
+  }
   const food = [...seeds].filter((seed) => seed.ledge && !seed.eater)
   const resident = [...birds].find((bird) => bird.home)
   if (food.length === 0) {
@@ -391,7 +439,7 @@ function arrivals(now) {
     }
     return
   }
-  const present = [...birds].filter((bird) => !bird.away && !bird.move?.leaving)
+  const present = [...birds].filter((bird) => bird.kind === 'lark' && !bird.away && !bird.move?.leaving)
   if (now < nextArrival || present.length >= Math.min(MOST_BIRDS, Math.ceil(food.length / 3))) return
   nextArrival = now + rand(600, 1500)
   const bird = resident?.away ? resident : makeBird(false)
@@ -399,20 +447,332 @@ function arrivals(now) {
   land(bird, food, now)
 }
 
-// A fright sends every bird near it off, and the birds near those with them.
+// A fright sends every bird near it off, and the birds near those with them. Swallows on the wire let a
+// pointer come closer, and only their nearest neighbours go with them, so a wire rarely empties at once.
+const NERVE = { lark: { near: 1, spread: 120 }, swallow: { near: 0.55, spread: 40 } }
 function startle(x, y, now, radius) {
   const fleeing = [...birds].filter(
-    (bird) => !bird.away && !bird.move?.leaving && Math.hypot(x - bird.x, y - (bird.y - 10)) < radius,
+    (bird) =>
+      !bird.away && !bird.move?.leaving && Math.hypot(x - bird.x, y - (bird.y - 10)) < radius * NERVE[bird.kind].near,
   )
   if (fleeing.length === 0) return
   for (const bird of birds) {
     if (bird.away || bird.move?.leaving) continue
-    if (fleeing.includes(bird) || fleeing.some((other) => Math.hypot(other.x - bird.x, other.y - bird.y) < 120)) {
+    const spread = NERVE[bird.kind].spread
+    if (fleeing.includes(bird) || fleeing.some((other) => Math.hypot(other.x - bird.x, other.y - bird.y) < spread)) {
       leave(bird, now, x)
     }
   }
   quietUntil = now + QUIET
   wake()
+}
+
+// The wire: a rope of points that gravity and the birds pull down, held at both ends, a little longer than the
+// gap between them so it sags. Verlet steps move the points and a few passes pull each pair back to its
+// length, which lets it stretch a little under a heavy bird. It sleeps once it's still.
+const SVG = 'http://www.w3.org/2000/svg'
+const ROPE = 32 // points
+const PULL = 900 // px/s², gravity on the wire and each unit of a bird's weight
+const DAMP = 0.985 // of a point's speed kept each step
+const STEP = 1 / 120 // s per physics step
+const GAP = { swallow: 7.5, lark: 18 } // px from a bird's feet to its neighbour's, on each side
+const wireHost = document.querySelector('[data-wire]')
+const wire = wireHost && {
+  svg: document.createElementNS(SVG, 'svg'),
+  path: document.createElementNS(SVG, 'path'),
+  points: [],
+  length: 0,
+  awake: false,
+  calm: 0,
+  spare: 0,
+}
+if (wire) {
+  wire.svg.classList.add('wire')
+  wire.svg.append(wire.path)
+  flock.prepend(wire.svg)
+}
+
+// Beside the text when there's room for a corner, and otherwise across the page below it. Both ends are just
+// off the page, so the wire comes from somewhere. `slack` is how much longer than the gap the wire is.
+function anchors() {
+  const box = wireHost.getBoundingClientRect()
+  const width = flock.clientWidth
+  const right = box.right + scrollX
+  const bottom = box.bottom + scrollY
+  if (width - right >= 380) {
+    return {
+      ends: [
+        { x: right + 70, y: -4 },
+        { x: width + 4, y: clamp(innerHeight * 0.24, 150, 230) },
+      ],
+      slack: 1.06,
+    }
+  }
+  return {
+    ends: [
+      { x: -4, y: bottom + 125 },
+      { x: width + 4, y: bottom + 80 },
+    ],
+    slack: 1.025,
+  }
+}
+
+function stringWire() {
+  const { ends: [a, b], slack } = anchors()
+  wire.length = (Math.hypot(b.x - a.x, b.y - a.y) * slack) / (ROPE - 1)
+  wire.points = Array.from({ length: ROPE }, (_, i) => {
+    const t = i / (ROPE - 1)
+    const x = lerp(a.x, b.x, t)
+    const y = lerp(a.y, b.y, t) + Math.sin(t * Math.PI) * 30
+    return { x, y, px: x, py: y }
+  })
+  // Settle it before anyone sees it.
+  for (let i = 0; i < 600; i++) swing()
+  drawWire()
+}
+
+// Each bird on the wire hangs its weight on the two points either side of its feet.
+function loads() {
+  const load = new Float32Array(ROPE)
+  for (const bird of birds) {
+    if (bird.ledge !== 'wire' || bird.away) continue
+    const i = segmentAt(bird.x)
+    const { x: x0 } = wire.points[i]
+    const { x: x1 } = wire.points[i + 1]
+    const t = clamp((bird.x - x0) / (x1 - x0 || 1), 0, 1)
+    const weight = KINDS[bird.kind].weight
+    load[i] += weight * (1 - t)
+    load[i + 1] += weight * t
+  }
+  return load
+}
+
+// One step. Returns how far the farthest point moved.
+function swing(load = null) {
+  const points = wire.points
+  let most = 0
+  for (let i = 1; i < ROPE - 1; i++) {
+    const p = points[i]
+    const vx = (p.x - p.px) * DAMP
+    const vy = (p.y - p.py) * DAMP
+    p.px = p.x
+    p.py = p.y
+    p.x += vx
+    p.y += vy + PULL * (1 + (load ? load[i] : 0)) * STEP * STEP
+  }
+  for (let pass = 0; pass < 8; pass++) {
+    for (let i = 0; i < ROPE - 1; i++) {
+      const a = points[i]
+      const b = points[i + 1]
+      const dx = b.x - a.x
+      const dy = b.y - a.y
+      const distance = Math.hypot(dx, dy) || 1
+      // Pulled back most of the way, not all: the wire gives a little.
+      const fix = ((distance - wire.length) / distance) * 0.45
+      const ends = (i === 0) + (i + 1 === ROPE - 1)
+      const share = ends === 0 ? 0.5 : 1
+      if (i > 0) {
+        a.x += dx * fix * share
+        a.y += dy * fix * share
+      }
+      if (i + 1 < ROPE - 1) {
+        b.x -= dx * fix * share
+        b.y -= dy * fix * share
+      }
+    }
+  }
+  for (let i = 1; i < ROPE - 1; i++) {
+    const p = points[i]
+    most = Math.max(most, Math.abs(p.x - p.px), Math.abs(p.y - p.py))
+  }
+  return most
+}
+
+function drawWire() {
+  const points = wire.points
+  let d = `M${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`
+  for (let i = 1; i < ROPE - 1; i++) {
+    const p = points[i]
+    const q = points[i + 1]
+    d += `Q${p.x.toFixed(1)} ${p.y.toFixed(1)} ${((p.x + q.x) / 2).toFixed(1)} ${((p.y + q.y) / 2).toFixed(1)}`
+  }
+  const end = points[ROPE - 1]
+  wire.path.setAttribute('d', `${d}L${end.x.toFixed(1)} ${end.y.toFixed(1)}`)
+}
+
+function segmentAt(x) {
+  const points = wire.points
+  let i = 0
+  while (i < ROPE - 2 && points[i + 1].x < x) i++
+  return i
+}
+
+function wireY(x) {
+  if (!wire) return 0
+  const i = segmentAt(x)
+  const a = wire.points[i]
+  const b = wire.points[i + 1]
+  return lerp(a.y, b.y, clamp((x - a.x) / (b.x - a.x || 1), 0, 1))
+}
+
+function wakeWire() {
+  if (!wire || reduceMotion) return
+  wire.awake = true
+  wire.calm = 0
+  wake()
+}
+
+// Pushes the wire down at x, most there and less farther along, as a landing or a tap does.
+function tug(x, speed) {
+  if (!wire || reduceMotion) return
+  for (const p of wire.points) {
+    const near = Math.max(0, 1 - Math.abs(p.x - x) / 70)
+    p.py -= speed * near * STEP
+  }
+  wakeWire()
+}
+
+// Runs the wire for one animation frame, in fixed steps, and moves the birds on it with it.
+function moveWire(dt) {
+  wire.spare += dt
+  const load = loads()
+  let most = 0
+  while (wire.spare >= STEP) {
+    most = Math.max(most, swing(load))
+    wire.spare -= STEP
+  }
+  drawWire()
+  for (const bird of birds) {
+    if (bird.ledge !== 'wire' || bird.move || bird.away) continue
+    bird.y = wireY(bird.x)
+    draw(bird)
+  }
+  wire.calm = most < 0.01 ? wire.calm + 1 : 0
+  if (wire.calm > 30) wire.awake = false
+}
+
+// Where a bird can sit on the wire: on screen, where it's fairly level, and away from the ends.
+function wireRange() {
+  const points = wire.points
+  const left = Math.max(points[0].x, 0) + 24
+  const right = Math.min(points[ROPE - 1].x, flock.clientWidth) - 24
+  const level = []
+  for (let x = left; x <= right; x += 4) {
+    if (Math.abs(wireY(x + 4) - wireY(x - 4)) / 8 < 0.45 && wireY(x) > scrollY + 30) level.push(x)
+  }
+  return level.length ? { left: level[0], right: level[level.length - 1] } : null
+}
+
+// How close each other bird on the wire may come to this one at x.
+const wireOthers = (bird) =>
+  [...birds]
+    .filter((other) => other !== bird && !other.away && (other.ledge === 'wire' || other.move?.ledge === 'wire'))
+    .map((other) => ({
+      x: other.move?.ledge === 'wire' ? other.move.to.x : other.x,
+      gap: GAP[bird.kind] + GAP[other.kind] + 1,
+    }))
+const fits = (x, others) => others.every((other) => Math.abs(other.x - x) >= other.gap)
+
+// A free spot on the wire, picked at random among the places it fits.
+function wireSpot(bird) {
+  const range = wireRange()
+  if (!range) return null
+  const others = wireOthers(bird)
+  const free = []
+  for (let x = range.left; x <= range.right; x += 3) if (fits(x, others)) free.push(x)
+  return free.length ? free[Math.floor(Math.random() * free.length)] : null
+}
+
+// The skylark drops in, and sits for a while. It's big, so it goes for the middle and the swallows make room.
+function visitWire(bird, now) {
+  const range = wireRange()
+  if (!range) return
+  const x = rand(lerp(range.left, range.right, 0.3), lerp(range.left, range.right, 0.7))
+  bird.stay = now + rand(5000, 11000)
+  fly(bird, x, wireY(x), now, { ledge: 'wire' })
+}
+
+function sitOnWire(bird, now) {
+  if (Math.random() < 0.5) look(bird, now, rand(800, 2500))
+  else {
+    bird.facing *= -1
+    draw(bird)
+    bird.next = now + rand(1200, 3000)
+  }
+}
+
+function shuffle(bird, x, now, rest = rand(150, 400)) {
+  bird.move = { kind: 'shuffle', from: bird.x, to: x, start: now, end: now + 90 * Math.max(2, Math.abs(x - bird.x) / 3), rest }
+}
+
+const still = (bird, name, now, time, rest = rand(300, 900)) => {
+  bird.move = { kind: 'still', pose: name, start: now, end: now + time, rest }
+}
+
+// What a swallow on the wire does next. Crowded, it edges away from whoever is too close, or flies off to a
+// free spot. Otherwise it looks round, preens, fluffs up, sidesteps, turns, or just sits.
+function perched(bird, now) {
+  const others = wireOthers(bird)
+  const range = wireRange()
+  const crowd = others.find((other) => Math.abs(other.x - bird.x) < other.gap)
+  if (crowd && range) {
+    const away = Math.sign(bird.x - crowd.x) || (Math.random() < 0.5 ? -1 : 1)
+    const x = clamp(bird.x + away * Math.min(8, crowd.gap - Math.abs(crowd.x - bird.x) + 1), range.left, range.right)
+    if (Math.abs(x - bird.x) > 0.5 && fits(x, others.filter((other) => other !== crowd))) return shuffle(bird, x, now, rand(60, 200))
+    const spot = wireSpot(bird)
+    return spot === null ? leave(bird, now) : fly(bird, spot, wireY(spot), now, { ledge: 'wire' })
+  }
+  const roll = Math.random()
+  const x = bird.x + (Math.random() < 0.5 ? -6 : 6)
+  if (roll < 0.3) look(bird, now, rand(1500, 4000))
+  else if (roll < 0.45) still(bird, 'preen', now, rand(900, 2200))
+  else if (roll < 0.55) still(bird, 'fluff', now, rand(1500, 3500))
+  else if (roll < 0.7 && range && x >= range.left && x <= range.right && fits(x, others)) shuffle(bird, x, now, rand(1500, 4000))
+  else if (roll < 0.78) {
+    bird.facing *= -1
+    draw(bird)
+    bird.next = now + rand(2000, 5000)
+  } else bird.next = now + rand(2000, 6000)
+}
+
+// A tap on the wire plucks it. The swallows near it flutter up and settle again.
+function pluck(x, now) {
+  tug(x, 260)
+  for (const bird of birds) {
+    if (bird.ledge !== 'wire' || bird.move || bird.away || Math.abs(bird.x - x) > 60) continue
+    if (bird.kind === 'swallow' && Math.random() < 0.8) fly(bird, bird.x, bird.y, now, { ledge: 'wire', rise: rand(12, 22) })
+  }
+  wake()
+}
+
+const nearWire = (x, y) => wire && Math.abs(wireY(x) - y) < 14 && x > wire.points[0].x && x < wire.points[ROPE - 1].x
+
+// Swallows already on the wire when the page opens, spaced a little unevenly, most facing the same way.
+function seatSwallows() {
+  const range = wireRange()
+  if (!range) return
+  const count = clamp(Math.floor((range.right - range.left) / 34), 3, 7)
+  const facing = Math.random() < 0.5 ? -1 : 1
+  for (let i = 0; i < count; i++) {
+    const bird = makeBird(false, 'swallow')
+    const x = wireSpot(bird)
+    if (x === null) {
+      bird.el.remove()
+      birds.delete(bird)
+      break
+    }
+    bird.x = x
+    bird.ledge = 'wire'
+    bird.facing = Math.random() < 0.8 ? facing : -facing
+    bird.y = wireY(x)
+    draw(bird)
+    bird.next = performance.now() + rand(800, 5000)
+  }
+}
+
+if (wire) {
+  stringWire()
+  seatSwallows()
 }
 
 // One animation loop, running only while something moves. Between moves it sleeps until the next decision.
@@ -435,6 +795,10 @@ function tick(now) {
     busy = true
   }
   arrivals(now)
+  if (wire?.awake) {
+    moveWire(dt)
+    busy = true
+  }
   let soonest = Infinity
   for (const bird of birds) {
     if (!bird.move && !bird.away && now >= bird.next) decide(bird, now)
@@ -464,10 +828,17 @@ function perch() {
 }
 document.fonts.ready.then(() => {
   perch()
-  if (resident && !reduceMotion) {
-    resident.next = performance.now() + rand(1500, 4000)
-    wake()
+  // The text's final size moves the wire.
+  if (wire) {
+    stringWire()
+    for (const bird of birds) {
+      if (bird.ledge !== 'wire') continue
+      bird.y = wireY(bird.x)
+      draw(bird)
+    }
   }
+  if (resident && !reduceMotion) resident.next = performance.now() + rand(1500, 4000)
+  if (!reduceMotion) wake()
 })
 
 // A new width moves every ledge: the skylark goes straight back to its perch, seeds are swept away, and visitors
@@ -479,12 +850,20 @@ addEventListener('resize', () => {
   for (const seed of seeds) eat(seed)
   const now = performance.now()
   for (const bird of birds) {
-    if (bird.away) continue
-    if (bird.home) {
+    if (bird.kind === 'swallow') {
+      bird.el.remove()
+      birds.delete(bird)
+    } else if (bird.away) continue
+    else if (bird.home) {
       bird.move = null
-      pose(bird, 'sit')
+      bird.ledge = 'perch'
+      rest(bird)
       perch()
     } else if (!bird.move?.leaving) leave(bird, now)
+  }
+  if (wire) {
+    stringWire()
+    seatSwallows()
   }
   wake()
 })
@@ -501,6 +880,7 @@ if (!reduceMotion) {
     if (event.button !== 0 || event.target.closest('a, button, input, label, select, textarea')) return
     if (String(getSelection()).length > 0) return
     const now = performance.now()
+    if (nearWire(event.pageX, event.pageY)) return pluck(event.pageX, now)
     startle(event.pageX, event.pageY, now, 110)
     scatter(event.pageX, event.pageY)
     nextArrival = Math.max(nextArrival, now + rand(600, 1400))
