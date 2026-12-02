@@ -27,6 +27,7 @@ async function site(posts) {
   await writeFile(join(root, 'style.css'), '')
   await writeFile(join(root, 'reader.js'), '')
   await writeFile(join(root, 'photos.js'), '')
+  await writeFile(join(root, 'birds.js'), '')
   await writeFile(join(root, 'favicon.svg'), '<svg />')
   await mkdir(join(root, 'img'))
   await cp(new URL('template.html', import.meta.url), join(root, 'template.html'))

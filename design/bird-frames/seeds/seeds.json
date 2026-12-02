@@ -1,0 +1,62 @@
+[
+  {
+    "file": "wheat-1.svg",
+    "species": "wheat",
+    "weight": 12
+  },
+  {
+    "file": "wheat-2.svg",
+    "species": "wheat",
+    "weight": 12
+  },
+  {
+    "file": "wheat-3.svg",
+    "species": "wheat",
+    "weight": 12
+  },
+  {
+    "file": "wheat-4.svg",
+    "species": "wheat",
+    "weight": 12
+  },
+  {
+    "file": "wheat-5.svg",
+    "species": "wheat",
+    "weight": 11
+  },
+  {
+    "file": "wheat-6.svg",
+    "species": "wheat",
+    "weight": 11
+  },
+  {
+    "file": "knotgrass-1.svg",
+    "species": "knotgrass",
+    "weight": 7
+  },
+  {
+    "file": "knotgrass-2.svg",
+    "species": "knotgrass",
+    "weight": 7
+  },
+  {
+    "file": "knotgrass-3.svg",
+    "species": "knotgrass",
+    "weight": 6
+  },
+  {
+    "file": "chickweed-1.svg",
+    "species": "chickweed",
+    "weight": 4
+  },
+  {
+    "file": "chickweed-2.svg",
+    "species": "chickweed",
+    "weight": 3
+  },
+  {
+    "file": "chickweed-3.svg",
+    "species": "chickweed",
+    "weight": 3
+  }
+]
