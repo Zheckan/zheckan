@@ -25,7 +25,7 @@ document.body.append(flock)
 // poses standing or perched, and one of poses in flight, in the same order for both. `weight` is how much a bird
 // pulls the wire down.
 const KINDS = {
-  lark: { ground: ['sit', 'look', 'peck-1', 'peck-2', 'hop-crouch', 'hop-air', 'takeoff'], rest: 'sit', weight: 4 },
+  skylark: { ground: ['sit', 'look', 'peck-1', 'peck-2', 'hop-crouch', 'hop-air', 'takeoff'], rest: 'sit', weight: 4 },
   swallow: { ground: ['perch', 'look', 'preen', 'fluff', 'step', 'crouch', 'takeoff'], rest: 'perch', weight: 1 },
 }
 const FLIGHT = ['flap-1', 'flap-2', 'flap-3', 'flap-4', 'glide', 'land']
@@ -255,7 +255,7 @@ function eat(seed) {
 // Birds. One lives here: it sits on its perch, joins in when there are seeds, and comes home afterwards.
 // Others come only for seeds, and leave a few seconds after the last one.
 const birds = new Set()
-function makeBird(home, kind = 'lark') {
+function makeBird(home, kind = 'skylark') {
   const el = document.createElement('div')
   el.className = `bird ${kind}`
   el.innerHTML = '<span class="pose"></span><span class="wings"></span>'
@@ -522,7 +522,7 @@ function arrivals(now) {
     }
     return
   }
-  const present = [...birds].filter((bird) => bird.kind === 'lark' && !bird.away && !bird.move?.leaving)
+  const present = [...birds].filter((bird) => bird.kind === 'skylark' && !bird.away && !bird.move?.leaving)
   if (now < nextArrival || present.length >= Math.min(MOST_BIRDS, Math.ceil(food.length / 3))) return
   nextArrival = now + rand(600, 1500)
   const bird = resident?.away ? resident : makeBird(false)
@@ -532,7 +532,7 @@ function arrivals(now) {
 
 // A fright sends every bird near it off, and the birds near those with them. Swallows on the wire let a
 // pointer come closer, and only their nearest neighbours go with them, so a wire rarely empties at once.
-const NERVE = { lark: { near: 1, spread: 120 }, swallow: { near: 0.55, spread: 40 } }
+const NERVE = { skylark: { near: 1, spread: 120 }, swallow: { near: 0.55, spread: 40 } }
 function startle(x, y, now, radius) {
   const fleeing = [...birds].filter(
     (bird) =>
@@ -558,7 +558,7 @@ const ROPE = 32 // points
 const PULL = 900 // px/s², gravity on the wire and each unit of a bird's weight
 const DAMP = 0.985 // of a point's speed kept each step
 const STEP = 1 / 120 // s per physics step
-const GAP = { swallow: 7.5, lark: 18 } // px from a bird's feet to its neighbour's, on each side
+const GAP = { swallow: 7.5, skylark: 18 } // px from a bird's feet to its neighbour's, on each side
 const wireHost = document.querySelector('[data-wire]')
 const wire = wireHost && {
   svg: document.createElementNS(SVG, 'svg'),
@@ -570,7 +570,7 @@ const wire = wireHost && {
   spare: 0,
 }
 if (wire) {
-  wire.svg.classList.add('wire')
+  wire.svg.classList.add('power-line')
   wire.svg.append(wire.path)
   flock.prepend(wire.svg)
 }

@@ -1100,8 +1100,9 @@ body:has(> .flock) {
   display: block;
 }
 
-/* The power line birds.js hangs, as thin as a wire seen from the street. */
-.wire {
+/* The power line birds.js hangs, as thin as a wire seen from the street. Its own class names, as the reader
+   already has a .wire and a .lark. */
+.power-line {
   position: absolute;
   inset: 0;
   width: 100%;

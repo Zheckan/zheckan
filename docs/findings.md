@@ -47,3 +47,6 @@ confusion, and non-obvious constraints.
 - Letters aren't flat on top: a 4 slopes, an 0 is round, and there are gaps between letters, so a ledge at the
   height of the tallest letter leaves birds and seeds floating. birds.js draws each letter on a canvas to get the
   real edge, column by column.
+- style.css is global, so birds.js's class names share a namespace with reader.js's. A skylark from birds.js
+  with the class `lark flying` picked up the carried skylark's `.lark.flying` (fixed position, 1.25× scale) and
+  jumped and grew in flight. birds.js uses `skylark` and `power-line`; grep style.css before naming a class.
