@@ -103,12 +103,12 @@
       "group": "flight",
       "canvas": {
         "width": 256,
-        "height": 256
+        "height": 280
       },
       "anchor": {
-        "x": 162,
-        "y": 138,
-        "kind": "body-centre"
+        "x": 128,
+        "y": 270,
+        "kind": "feet"
       },
       "durationMs": 72
     },
@@ -117,12 +117,12 @@
       "group": "flight",
       "canvas": {
         "width": 256,
-        "height": 256
+        "height": 280
       },
       "anchor": {
-        "x": 162,
-        "y": 138,
-        "kind": "body-centre"
+        "x": 128,
+        "y": 270,
+        "kind": "feet"
       },
       "durationMs": 68
     },
@@ -131,12 +131,12 @@
       "group": "flight",
       "canvas": {
         "width": 256,
-        "height": 256
+        "height": 280
       },
       "anchor": {
-        "x": 162,
-        "y": 138,
-        "kind": "body-centre"
+        "x": 128,
+        "y": 270,
+        "kind": "feet"
       },
       "durationMs": 72
     },
@@ -145,12 +145,12 @@
       "group": "flight",
       "canvas": {
         "width": 256,
-        "height": 256
+        "height": 280
       },
       "anchor": {
-        "x": 162,
-        "y": 138,
-        "kind": "body-centre"
+        "x": 128,
+        "y": 270,
+        "kind": "feet"
       },
       "durationMs": 68
     },
@@ -159,12 +159,12 @@
       "group": "flight",
       "canvas": {
         "width": 256,
-        "height": 256
+        "height": 280
       },
       "anchor": {
-        "x": 162,
-        "y": 138,
-        "kind": "body-centre"
+        "x": 128,
+        "y": 270,
+        "kind": "feet"
       },
       "durationMs": 560
     },
@@ -173,12 +173,12 @@
       "group": "flight",
       "canvas": {
         "width": 256,
-        "height": 256
+        "height": 280
       },
       "anchor": {
-        "x": 162,
-        "y": 138,
-        "kind": "body-centre"
+        "x": 128,
+        "y": 270,
+        "kind": "feet"
       },
       "durationMs": 130
     }

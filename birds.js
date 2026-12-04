@@ -10,7 +10,7 @@
 // along, edge away when the skylark drops in, and come back after a fright.
 //
 //   <main data-wire>                             the wire keeps clear of the main text
-//   <h1 data-ledge data-perch="0.85">404</h1>   the skylark's home, 85% of the way along the letters
+//   <h1 data-ledge data-perch="0.85">404</h1>   the skylark's home: the level spot nearest 85% along the letters
 //
 // Everything is in page coordinates, in a layer over the whole page that ignores the pointer.
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -25,7 +25,7 @@ document.body.append(flock)
 // poses standing or perched, and one of poses in flight, in the same order for both. `weight` is how much a bird
 // pulls the wire down.
 const KINDS = {
-  lark: { ground: ['sit', 'look', 'peck-1', 'peck-2', 'hop-crouch', 'hop-air', 'takeoff'], rest: 'sit', weight: 4 },
+  skylark: { ground: ['sit', 'look', 'peck-1', 'peck-2', 'hop-crouch', 'hop-air', 'takeoff'], rest: 'sit', weight: 4 },
   swallow: { ground: ['perch', 'look', 'preen', 'fluff', 'step', 'crouch', 'takeoff'], rest: 'perch', weight: 1 },
 }
 const FLIGHT = ['flap-1', 'flap-2', 'flap-3', 'flap-4', 'glide', 'land']
@@ -58,7 +58,7 @@ function pickSeed() {
   return SEEDS.find((seed) => (roll -= seed.weight) < 0) ?? SEEDS[0]
 }
 const MOST_BIRDS = 4
-const MOST_SEEDS = 48
+const MOST_SEEDS = 84 // twelve taps; past that the oldest seeds go
 const STARTLE = 70 // px: a pointer moving this close sends a bird off
 const QUIET = 2500 // ms after a fright before birds come back
 const GRAVITY = 1500 // px/s², for falling seeds
@@ -67,43 +67,121 @@ const rand = (low, high) => low + Math.random() * (high - low)
 const clamp = (value, low, high) => Math.min(Math.max(value, low), high)
 const lerp = (a, b, t) => a + (b - a) * t
 
-// Ledges are horizontal edges a seed can land on and a bird can stand on. For a line of text that's the top of
-// its tallest letters, which canvas metrics place; for capitals and figures that edge is flat.
-const metrics = document.createElement('canvas').getContext('2d')
-function letterTops(element, key) {
+// Ledges are what a seed can land on and a bird can stand on: the tops of the letters on the first line of any
+// element marked data-ledge, and the ground. Letters aren't flat on top: a 4 slopes, an 0 is round, lowercase
+// letters are lower than capitals, and there are gaps between them. So each letter is drawn on a canvas, and
+// the first ink in every pixel column gives the ledge's height there. Seeds land on that edge or fall through a
+// gap, and birds stand only where it's level under both feet.
+const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+const SHARP = 2 // canvas pixels per CSS pixel
+const shapes = new WeakMap() // element → its first line's letter tops, until its text, font or place changes
+
+function letterTops(element) {
   const range = document.createRange()
   range.selectNodeContents(element)
   const line = range.getClientRects()[0]
   if (!line) return null
   const style = getComputedStyle(element)
-  const text = style.textTransform === 'uppercase' ? element.textContent.toUpperCase() : element.textContent
-  metrics.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
-  const { fontBoundingBoxAscent, actualBoundingBoxAscent } = metrics.measureText(text.trim())
-  // A text range spans the font's ascent and descent, so the baseline is the ascent below its top. Letter
-  // spacing also follows the last letter, where there's nothing to stand on.
+  const font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+  const sign = [font, style.textTransform, element.textContent, line.left, line.top, line.width].join('|')
+  const known = shapes.get(element)
+  if (known?.sign === sign) return known
+
+  canvas.font = font
+  const { fontBoundingBoxAscent: ascent, fontBoundingBoxDescent: descent } = canvas.measureText('0')
+  const size = parseFloat(style.fontSize)
+  const tops = new Float32Array(Math.ceil(line.width) + 1).fill(Infinity)
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    for (let i = 0; i < node.length; i++) {
+      range.setStart(node, i)
+      range.setEnd(node, i + 1)
+      const box = range.getClientRects()[0]
+      let letter = node.data[i]
+      if (!box || letter.trim() === '' || Math.abs(box.top - line.top) > 1) continue
+      if (style.textTransform === 'uppercase') letter = letter.toUpperCase()
+      // The letter's pen position is the left of its box, and its box's top is the font's ascent above the
+      // baseline. Drawn with a margin all round, for strokes that reach past the box.
+      const pad = size / 2
+      const width = Math.ceil((box.width + size) * SHARP)
+      const height = Math.ceil((ascent + descent + size) * SHARP)
+      canvas.canvas.width = width
+      canvas.canvas.height = height
+      canvas.font = font
+      canvas.scale(SHARP, SHARP)
+      canvas.fillText(letter, pad, pad + ascent)
+      const alpha = canvas.getImageData(0, 0, width, height).data
+      for (let x = 0; x < width; x++) {
+        const column = Math.floor(box.left - line.left + x / SHARP - pad)
+        if (column < 0 || column >= tops.length) continue
+        for (let y = 0; y < height; y++) {
+          if (alpha[(y * width + x) * 4 + 3] < 128) continue
+          tops[column] = Math.min(tops[column], y / SHARP - pad)
+          break
+        }
+      }
+    }
+  }
+  const shape = { sign, left: line.left, top: line.top, tops }
+  shapes.set(element, shape)
+  return shape
+}
+
+// A ledge on the letters, in page coordinates. `at(x)` is the height of the letters' edge at x, or null over a
+// gap. `stand(x)` is the nearest place where the letters are level for 3px either side of a bird's feet, and
+// `middle(x)` the middle of the level stretch nearest x, such as the flat top of a 4.
+function letterLedge(element, key) {
+  const shape = letterTops(element)
+  if (!shape) return null
+  const { tops } = shape
+  const left = shape.left + scrollX
+  const top = shape.top + scrollY
+  const level = []
+  for (let i = 3; i < tops.length - 3; i++) {
+    const feet = tops.slice(i - 3, i + 4)
+    const high = Math.min(...feet)
+    if (!Number.isFinite(Math.max(...feet)) || Math.max(...feet) - high > 1) continue
+    const spot = { x: left + i + 0.5, y: top + high, from: left + i + 0.5 }
+    const before = level.at(-1)
+    if (before && before.x === spot.x - 1 && Math.abs(before.y - spot.y) <= 1) spot.from = before.from
+    level.push(spot)
+  }
+  if (level.length === 0) return null
   return {
     key,
-    left: line.left + scrollX,
-    right: line.right - (parseFloat(style.letterSpacing) || 0) + scrollX,
-    y: line.top + fontBoundingBoxAscent - actualBoundingBoxAscent + scrollY,
+    left,
+    right: left + tops.length,
+    y: top + Math.min(...tops),
+    at(x) {
+      const edge = tops[Math.floor(x - left)]
+      return edge === undefined || !Number.isFinite(edge) ? null : top + edge
+    },
+    stand: (x) => level.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a)),
+    middle(x) {
+      const { from } = this.stand(x)
+      const stretch = level.filter((spot) => spot.from === from)
+      return stretch[Math.floor(stretch.length / 2)]
+    },
   }
+}
+
+// The ground at the bottom of the page, flat, with room at each end for a bird's tail and beak to show.
+function groundLedge() {
+  const right = flock.clientWidth
+  const y = flock.clientHeight - 6
+  const stand = (x) => ({ x: clamp(x, 15, right - 15), y })
+  return { key: 'ground', left: 0, right, y, at: () => y, stand, middle: stand }
 }
 
 const home = document.querySelector('[data-perch]')
 function ledges() {
   const found = [...document.querySelectorAll('[data-ledge]')].map((element, index) =>
-    letterTops(element, element === home ? 'perch' : `ledge-${index}`),
+    letterLedge(element, element === home ? 'perch' : `ledge-${index}`),
   )
-  found.push({ key: 'ground', left: 0, right: flock.clientWidth, y: flock.clientHeight - 6 })
+  found.push(groundLedge())
   return found.filter((ledge) => ledge && ledge.right - ledge.left > 20)
 }
 const ledgeOf = (key) => ledges().find((ledge) => ledge.key === key)
-// Where a bird can stand on a ledge: its feet on the letters, or on the ground far enough from the edge of the
-// page for its tail and beak to show.
-const onLedge = (x, ledge) => {
-  const margin = ledge.key === 'ground' ? 15 : 6
-  return clamp(x, ledge.left + margin, ledge.right - margin)
-}
 
 // Seeds fall with a little toss, spinning, and one small bounce, and lie flat where they land until a bird eats
 // them. Each is a random seed 6–7.5px long.
@@ -149,11 +227,12 @@ function fall(seed, dt) {
   seed.y += seed.vy * dt
   seed.angle += seed.spin * dt
   if (seed.vy > 0) {
-    const ledge = seed.all
-      .filter((l) => l.left <= seed.x && seed.x <= l.right && before <= l.y && l.y <= seed.y)
-      .sort((a, b) => a.y - b.y)[0]
+    const [ledge, y] = seed.all
+      .map((l) => [l, l.at(seed.x)])
+      .filter(([, y]) => y !== null && before <= y && y <= seed.y)
+      .sort((a, b) => a[1] - b[1])[0] ?? []
     if (ledge) {
-      seed.y = ledge.y
+      seed.y = y
       if (seed.vy > 380 && !seed.bounced) {
         seed.vy *= -0.3
         seed.vx *= 0.5
@@ -176,7 +255,7 @@ function eat(seed) {
 // Birds. One lives here: it sits on its perch, joins in when there are seeds, and comes home afterwards.
 // Others come only for seeds, and leave a few seconds after the last one.
 const birds = new Set()
-function makeBird(home, kind = 'lark') {
+function makeBird(home, kind = 'skylark') {
   const el = document.createElement('div')
   el.className = `bird ${kind}`
   el.innerHTML = '<span class="pose"></span><span class="wings"></span>'
@@ -202,8 +281,8 @@ function pose(bird, name) {
 const rest = (bird) => pose(bird, KINDS[bird.kind].rest)
 
 // Every move ends standing, and `rest` is how long the bird then stays still.
-function hop(bird, x, now, rest = rand(60, 260)) {
-  bird.move = { kind: 'hop', from: bird.x, to: x, start: now, end: now + 300, rest }
+function hop(bird, { x, y }, now, rest = rand(60, 260)) {
+  bird.move = { kind: 'hop', from: { x: bird.x, y: bird.y }, to: { x, y }, start: now, end: now + 300, rest }
 }
 
 function peck(bird, seed, now, rest = rand(120, 450)) {
@@ -254,10 +333,10 @@ function spotBeside(bird, seed) {
   const side = bird.x < seed.x ? -1 : 1
   const spots = [rand(18, 34), rand(40, 60), rand(66, 90)]
     .flatMap((gap) => [seed.x + side * gap, seed.x - side * gap])
-    .map((x) => onLedge(x, ledge))
-  const space = (x) => Math.min(Infinity, ...others.map((other) => Math.abs(other - x)))
-  const x = spots.find((spot) => space(spot) >= SPACE) ?? spots.reduce((a, b) => (space(b) > space(a) ? b : a))
-  return { ledge, x, room: space(x) >= SPACE }
+    .map((x) => ledge.stand(x))
+  const space = ({ x }) => Math.min(Infinity, ...others.map((other) => Math.abs(other - x)))
+  const spot = spots.find((s) => space(s) >= SPACE) ?? spots.reduce((a, b) => (space(b) > space(a) ? b : a))
+  return { ledge, ...spot, room: space(spot) >= SPACE }
 }
 
 // Flies to the nearest seed with room beside it, or else the nearest seed.
@@ -266,14 +345,17 @@ function land(bird, food, now) {
   const spots = byDistance.map((seed) => spotBeside(bird, seed)).filter(Boolean)
   const spot = spots.find((s) => s.room) ?? spots[0]
   if (!spot) return leave(bird, now)
-  fly(bird, spot.x, spot.ledge.y, now, { ledge: spot.ledge.key })
+  fly(bird, spot.x, spot.y, now, { ledge: spot.ledge.key })
 }
 
-const perchX = (ledge) => lerp(ledge.left, ledge.right, parseFloat(home.dataset.perch) || 0.62)
+// The middle of the level stretch nearest the share of the way along the letters that data-perch gives.
+const perchAt = (ledge) => ledge.middle(lerp(ledge.left, ledge.right, parseFloat(home.dataset.perch) || 0.62))
 
 function goHome(bird, now) {
   const ledge = ledgeOf('perch')
-  if (ledge) fly(bird, perchX(ledge), ledge.y, now, { ledge: 'perch' })
+  if (!ledge) return
+  const { x, y } = perchAt(ledge)
+  fly(bird, x, y, now, { ledge: 'perch' })
 }
 
 // Off the nearer side, away from what frightened it, and up past the top of the screen.
@@ -310,7 +392,8 @@ function step(bird, now) {
   } else if (move.kind === 'hop') {
     // Crouch, spring, and land on bent legs.
     const air = clamp((t - 0.2) / 0.6, 0, 1)
-    bird.x = lerp(move.from, move.to, air)
+    bird.x = lerp(move.from.x, move.to.x, air)
+    bird.y = lerp(move.from.y, move.to.y, air)
     pose(bird, t < 0.2 || t >= 0.8 ? 'hop-crouch' : 'hop-air')
     draw(bird, Math.sin(air * Math.PI) * 4)
   } else if (move.kind === 'peck') {
@@ -389,9 +472,9 @@ function decide(bird, now) {
     }
     const ledge = ledgeOf(bird.ledge)
     if (!ledge) return leave(bird, now)
-    const x = onLedge(bird.x + clamp(seed.x - facing * BEAK - bird.x, -16, 16), ledge)
-    // Out of reach at the end of a ledge, or with another bird in the way: close enough.
-    return Math.abs(x - bird.x) < 0.5 || !roomAt(x, others) ? peck(bird, seed, now) : hop(bird, x, now)
+    const spot = ledge.stand(bird.x + clamp(seed.x - facing * BEAK - bird.x, -16, 16))
+    // Out of reach at the end of a ledge or past a gap, or with another bird in the way: close enough.
+    return Math.abs(spot.x - bird.x) < 0.5 || !roomAt(spot.x, others) ? peck(bird, seed, now) : hop(bird, spot, now)
   }
   if (food.length > 0) return land(bird, food, now)
   if (bird.home && bird.ledge !== 'perch') return goHome(bird, now)
@@ -405,15 +488,15 @@ function idle(bird, now) {
   const roll = Math.random()
   const rest = rand(1200, 3500)
   const ledge = ledgeOf(bird.ledge)
-  const x = ledge && onLedge(bird.x + rand(-10, 10), ledge)
+  const spot = ledge?.stand(bird.x + rand(-10, 10))
   if (bird.home && wire && Math.random() < 0.12) visitWire(bird, now)
   else if (roll < 0.35) peck(bird, null, now, rest)
   else if (roll < 0.6) look(bird, now, rest)
-  else if (roll < 0.8 || !ledge || !roomAt(x, neighbours(bird, bird.ledge))) {
+  else if (roll < 0.8 || !spot || !roomAt(spot.x, neighbours(bird, bird.ledge))) {
     bird.facing *= -1
     draw(bird)
     bird.next = now + rest
-  } else hop(bird, x, now, rest)
+  } else hop(bird, spot, now, rest)
 }
 
 let quietUntil = 0
@@ -439,7 +522,7 @@ function arrivals(now) {
     }
     return
   }
-  const present = [...birds].filter((bird) => bird.kind === 'lark' && !bird.away && !bird.move?.leaving)
+  const present = [...birds].filter((bird) => bird.kind === 'skylark' && !bird.away && !bird.move?.leaving)
   if (now < nextArrival || present.length >= Math.min(MOST_BIRDS, Math.ceil(food.length / 3))) return
   nextArrival = now + rand(600, 1500)
   const bird = resident?.away ? resident : makeBird(false)
@@ -449,7 +532,7 @@ function arrivals(now) {
 
 // A fright sends every bird near it off, and the birds near those with them. Swallows on the wire let a
 // pointer come closer, and only their nearest neighbours go with them, so a wire rarely empties at once.
-const NERVE = { lark: { near: 1, spread: 120 }, swallow: { near: 0.55, spread: 40 } }
+const NERVE = { skylark: { near: 1, spread: 120 }, swallow: { near: 0.55, spread: 40 } }
 function startle(x, y, now, radius) {
   const fleeing = [...birds].filter(
     (bird) =>
@@ -475,7 +558,7 @@ const ROPE = 32 // points
 const PULL = 900 // px/s², gravity on the wire and each unit of a bird's weight
 const DAMP = 0.985 // of a point's speed kept each step
 const STEP = 1 / 120 // s per physics step
-const GAP = { swallow: 7.5, lark: 18 } // px from a bird's feet to its neighbour's, on each side
+const GAP = { swallow: 7.5, skylark: 18 } // px from a bird's feet to its neighbour's, on each side
 const wireHost = document.querySelector('[data-wire]')
 const wire = wireHost && {
   svg: document.createElementNS(SVG, 'svg'),
@@ -487,7 +570,7 @@ const wire = wireHost && {
   spare: 0,
 }
 if (wire) {
-  wire.svg.classList.add('wire')
+  wire.svg.classList.add('power-line')
   wire.svg.append(wire.path)
   flock.prepend(wire.svg)
 }
@@ -821,8 +904,9 @@ const resident = home ? makeBird(true) : null
 function perch() {
   const ledge = resident && ledgeOf('perch')
   if (!ledge) return
-  resident.x = perchX(ledge)
-  resident.y = ledge.y
+  const { x, y } = perchAt(ledge)
+  resident.x = x
+  resident.y = y
   resident.ledge = 'perch'
   draw(resident)
 }
