@@ -111,3 +111,33 @@ Source PNG `/Users/zheckan/.codex/generated_images/01a233d9-85a2-7092-a610-e3566
 I used the top-left head. It has a clear horizontal left-pointing beak, one high crest, and a smooth right edge. The top-right version pointed its beak and crest too far upward. I kept the narrow lower tail wedge from the bottom-right option. The bottom-left option's shorter tail still read as two tips of the folded wing. The new tail remains attached at the rump, with a larger cut between the tail and folded wing.
 
 I used only the new head and tail regions from the sprite sheet. I normalized the generated alpha to 1024 px wide with Lanczos, cropped the head cell to `(0, 0, 500, 500)` and the tail cell to `(512, 560, 1024, 1100)`, then positioned them with bicubic resampling at scale 0.523. The head translation was `(-23, 25)` and tail translation was `(-280, -267)` in normalized-sheet coordinates scaled onto the output canvas. I mapped alpha 20–235 back onto 0–255. I shifted the head gently right by up to 5 px near the neck join and blended it into `sit` at y = 166–182, preserving the original folded wing, torso, and feet. The tail patch blends in below y = 216 and left of x = 86. Both frames start from the revised sitting silhouette and share the same pixels outside the head and neck. The ground canvas stays 256 × 280 with the foot anchor at `(128, 270)`.
+
+## Flight normalization
+
+I resampled the existing alpha masks onto the ground frames' 256 × 280 canvas with the shared feet anchor at (128, 270). For each pose I scaled the distance from the beak tip to the belly–tail join to match the sitting bird's 162 px span. I then fit the three distances from the beak tip to the crown corner and the two beak roots by least squares against `sit`. The local head multiplier holds the beak tip in place and tapers toward the shoulder. The original takeoff head fit was 0.842, so I corrected that frame too, scaling the body around the feet anchor.
+
+The five airborne poses share a torso reference near (149, 184), mapped from takeoff. I compressed the tips where the wings would otherwise leave the cell, with the largest adjustment at the bottom of `flap-3`. I kept the landing beak aligned with `sit` and stretched and shifted the lower legs to bring the lowest toe to the baseline. The other foot stays raised. I sampled the warped masks at 3× with bilinear interpolation, downsampled with Lanczos, filled small enclosed holes and removed stray alpha beyond the edge. All RGB channels are zero.
+
+| Frame | Body multiplier | Local head multiplier |
+| --- | ---: | ---: |
+| sit | 1.000 | 1.000 |
+| takeoff | 0.852 | 1.394 |
+| flap-1 | 1.631 | 1.080 |
+| flap-2 | 1.631 | 1.090 |
+| flap-3 | 1.621 | 1.139 |
+| flap-4 | 1.610 | 1.099 |
+| glide | 1.574 | 1.095 |
+| land | 1.564 | 1.134 |
+
+These are rounded pixel coordinates from the final masks at alpha 128. The downstroke wing hides the rump in `flap-2`, so its rump is the transformed estimate from the adjacent flight pose.
+
+| Frame | Beak tip | Crown | Upper root | Lower root | Rump | Head fit vs. sit | Beak-to-rump span (px) |
+| --- | --- | --- | --- | --- | --- | ---: | ---: |
+| sit | (213, 134) | (177, 117) | (191, 129) | (188, 143) | (88, 237) | 1.000 | 162.0 |
+| takeoff | (225, 146) | (189, 136) | (202, 145) | (201, 159) | (99, 247) | 0.976 | 161.5 |
+| flap-1 | (245, 135) | (210, 115) | (224, 128) | (221, 144) | (100, 206) | 0.995 | 161.4 |
+| flap-2 | (246, 135) | (210, 116) | (224, 130) | (220, 145) | (100, 207) | 1.025 | 162.8 |
+| flap-3 | (244, 134) | (210, 115) | (225, 129) | (218, 145) | (95, 197) | 0.980 | 161.8 |
+| flap-4 | (244, 136) | (209, 117) | (225, 131) | (219, 148) | (99, 208) | 0.988 | 161.9 |
+| glide | (242, 137) | (206, 117) | (222, 131) | (219, 145) | (96, 205) | 0.985 | 161.1 |
+| land | (213, 134) | (178, 115) | (195, 129) | (187, 147) | (74, 216) | 0.993 | 161.4 |
