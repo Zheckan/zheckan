@@ -1,0 +1,47 @@
+# Reviews the posts a pull request adds or changes, and keeps one comment on it up to date
+# (scripts/post-review.mjs). It advises and never blocks: it fails only when Clef can't be reached.
+name: Post review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ['posts/**']
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: Post review
+    # A pull request from a fork gets no secrets and can't comment, so only the repo's own branches run it.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+        with:
+          run_install: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      # Every file the pull request changes under posts/, from where it branched off its base.
+      - name: Review
+        run: |
+          git diff --name-only "origin/$BASE...HEAD" -- posts/ | xargs node scripts/post-review.mjs --comment
+        env:
+          BASE: ${{ github.base_ref }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_AI_ACCOUNT_ID }}
+          CLOUDFLARE_AI_TOKEN: ${{ secrets.CLOUDFLARE_AI_TOKEN }}
+          GH_TOKEN: ${{ github.token }}

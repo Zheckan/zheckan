@@ -5,6 +5,7 @@
   "packageManager": "pnpm@10.18.2",
   "scripts": {
     "new": "node scripts/new-post.js",
+    "review": "node scripts/post-review.mjs",
     "preview": "node scripts/preview.js",
     "preview:phone": "node scripts/preview.js --phone",
     "build": "node build.js",
@@ -14,5 +15,8 @@
     "@chenglou/pretext": "1.0.0",
     "marked": "18.3.0",
     "sharp": "0.35.5"
+  },
+  "devDependencies": {
+    "harper.js": "3.2.0"
   }
 }
