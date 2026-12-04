@@ -58,7 +58,7 @@ function pickSeed() {
   return SEEDS.find((seed) => (roll -= seed.weight) < 0) ?? SEEDS[0]
 }
 const MOST_BIRDS = 4
-const MOST_SEEDS = 48
+const MOST_SEEDS = 84 // twelve taps; past that the oldest seeds go
 const STARTLE = 70 // px: a pointer moving this close sends a bird off
 const QUIET = 2500 // ms after a fright before birds come back
 const GRAVITY = 1500 // px/s², for falling seeds
