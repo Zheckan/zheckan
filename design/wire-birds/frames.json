@@ -1,0 +1,186 @@
+{
+  "frames": {
+    "perch": {
+      "file": "perch.png",
+      "group": "perch",
+      "canvas": {
+        "width": 256,
+        "height": 256
+      },
+      "anchor": {
+        "x": 128,
+        "y": 176,
+        "kind": "feet"
+      },
+      "durationMs": 1400
+    },
+    "look": {
+      "file": "look.png",
+      "group": "perch",
+      "canvas": {
+        "width": 256,
+        "height": 256
+      },
+      "anchor": {
+        "x": 128,
+        "y": 176,
+        "kind": "feet"
+      },
+      "durationMs": 420
+    },
+    "preen": {
+      "file": "preen.png",
+      "group": "perch",
+      "canvas": {
+        "width": 256,
+        "height": 256
+      },
+      "anchor": {
+        "x": 128,
+        "y": 176,
+        "kind": "feet"
+      },
+      "durationMs": 400
+    },
+    "fluff": {
+      "file": "fluff.png",
+      "group": "perch",
+      "canvas": {
+        "width": 256,
+        "height": 256
+      },
+      "anchor": {
+        "x": 128,
+        "y": 176,
+        "kind": "feet"
+      },
+      "durationMs": 300
+    },
+    "step": {
+      "file": "step.png",
+      "group": "perch",
+      "canvas": {
+        "width": 256,
+        "height": 256
+      },
+      "anchor": {
+        "x": 128,
+        "y": 176,
+        "kind": "feet"
+      },
+      "durationMs": 120
+    },
+    "crouch": {
+      "file": "crouch.png",
+      "group": "perch",
+      "canvas": {
+        "width": 256,
+        "height": 256
+      },
+      "anchor": {
+        "x": 128,
+        "y": 176,
+        "kind": "feet"
+      },
+      "durationMs": 110
+    },
+    "takeoff": {
+      "file": "takeoff.png",
+      "group": "perch",
+      "canvas": {
+        "width": 256,
+        "height": 256
+      },
+      "anchor": {
+        "x": 128,
+        "y": 176,
+        "kind": "feet"
+      },
+      "durationMs": 115
+    },
+    "flap-1": {
+      "file": "flap-1.png",
+      "group": "flight",
+      "canvas": {
+        "width": 256,
+        "height": 256
+      },
+      "anchor": {
+        "x": 154,
+        "y": 135,
+        "kind": "body-centre"
+      },
+      "durationMs": 72
+    },
+    "flap-2": {
+      "file": "flap-2.png",
+      "group": "flight",
+      "canvas": {
+        "width": 256,
+        "height": 256
+      },
+      "anchor": {
+        "x": 154,
+        "y": 135,
+        "kind": "body-centre"
+      },
+      "durationMs": 68
+    },
+    "flap-3": {
+      "file": "flap-3.png",
+      "group": "flight",
+      "canvas": {
+        "width": 256,
+        "height": 256
+      },
+      "anchor": {
+        "x": 154,
+        "y": 135,
+        "kind": "body-centre"
+      },
+      "durationMs": 72
+    },
+    "flap-4": {
+      "file": "flap-4.png",
+      "group": "flight",
+      "canvas": {
+        "width": 256,
+        "height": 256
+      },
+      "anchor": {
+        "x": 154,
+        "y": 135,
+        "kind": "body-centre"
+      },
+      "durationMs": 68
+    },
+    "glide": {
+      "file": "glide.png",
+      "group": "flight",
+      "canvas": {
+        "width": 256,
+        "height": 256
+      },
+      "anchor": {
+        "x": 154,
+        "y": 135,
+        "kind": "body-centre"
+      },
+      "durationMs": 550
+    },
+    "land": {
+      "file": "land.png",
+      "group": "flight",
+      "canvas": {
+        "width": 256,
+        "height": 256
+      },
+      "anchor": {
+        "x": 154,
+        "y": 135,
+        "kind": "body-centre"
+      },
+      "durationMs": 130
+    }
+  }
+}
