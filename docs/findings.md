@@ -50,3 +50,6 @@ confusion, and non-obvious constraints.
 - style.css is global, so birds.js's class names share a namespace with reader.js's. A skylark from birds.js
   with the class `lark flying` picked up the carried skylark's `.lark.flying` (fixed position, 1.25× scale) and
   jumped and grew in flight. birds.js uses `skylark` and `power-line`; grep style.css before naming a class.
+- To try the site with made-up posts, copy the files into a scratch folder; don't symlink them. `build()` copies a
+  symlinked `index.html` or `img/` into `dist/` as a link, and then writes the post list and resized photos
+  through it into the repo.
