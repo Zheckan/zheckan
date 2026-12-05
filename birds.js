@@ -184,13 +184,13 @@ function ledges() {
 const ledgeOf = (key) => ledges().find((ledge) => ledge.key === key)
 
 // Seeds fall with a little toss, spinning, and one small bounce, and lie flat where they land until a bird eats
-// them. Each is a random seed 6–7.5px long.
+// them. Each is a random seed 4–5px long, about an eighth of a skylark.
 const seeds = new Set()
 function scatter(x, y) {
   const all = ledges()
   for (let i = 0; i < 7; i++) {
     const kind = pickSeed()
-    const long = rand(6, 7.5)
+    const long = rand(4, 5)
     const [width, height] = kind.ratio >= 1 ? [long, long / kind.ratio] : [long * kind.ratio, long]
     const el = document.createElement('span')
     el.className = 'seed'
