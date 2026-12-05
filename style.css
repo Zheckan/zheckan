@@ -1037,10 +1037,9 @@ main > :not(.prose),
 
 /* Birds, from birds.js: a layer over the whole page that the pointer passes through. A bird's position is
    where its feet are. Its frames are two sprite sheets used as masks, so they take the text colour: ground
-   poses in a 256×280 cell with the feet at (128, 270), shown at an eighth of that size, and flight poses in a
-   256×256 cell. The flight poses were drawn with a smaller bird, its head about 0.57 the size of a sitting
-   one's, so they are shown 1.75 times larger, placed so the landing pose's feet and beak meet the sitting
-   pose's. */
+   and flight poses, all in a 256×280 cell with the feet at (128, 270) and the bird at one size
+   (design/bird-frames/PROMPTS.md), shown at an eighth of that. Flying, the body is where it was at takeoff,
+   and the landing pose's feet and beak meet the sitting pose's. */
 body:has(> .flock) {
   position: relative;
 }
@@ -1087,10 +1086,7 @@ body:has(> .flock) {
 
 .bird .wings {
   display: none;
-  top: -5.625px;
-  left: -20.5px;
-  width: 56px;
-  height: 56px;
+  inset: 0;
   mask-image: url('img/birds-flight.png');
   mask-size: 600% 100%;
   mask-position: calc(var(--frame, 0) * 100% / 5) 0;
@@ -1104,8 +1100,9 @@ body:has(> .flock) {
   display: block;
 }
 
-/* The power line birds.js hangs, as thin as a wire seen from the street. */
-.wire {
+/* The power line birds.js hangs, as thin as a wire seen from the street. Its own class names, as the reader
+   already has a .wire and a .lark. */
+.power-line {
   position: absolute;
   inset: 0;
   width: 100%;

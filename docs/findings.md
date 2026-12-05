@@ -40,6 +40,13 @@ confusion, and non-obvious constraints.
 - Clef's `score` answer is a probability-weighted level that can land between levels (3.6 of 4), not a whole
   number. On two made-up posts, a finished one scored 3.6 and rough notes 0.4, with every yes-or-no question on
   the right side of 0.5.
-- Image-generated keyframes drift in scale between sheets: the skylark's flight frames came out at 0.57 of its
-  perched size. When asking for frames, require a same-scale check (match the head and beak of one frame against
-  the others) and a stated landing-to-perch alignment, as `design/wire-birds/PROMPTS.md` records.
+- Image-generated keyframes drift in scale and in proportion between sheets: the skylark's flight frames had a
+  head 0.57 the size of its perched one but a bigger body, so scaling the whole sheet by the head made it grow
+  1.5× on takeoff. Scale each frame by its beak-to-rump span, then correct the head locally, and put every pose
+  on one canvas with one anchor (`design/bird-frames/PROMPTS.md`, `design/wire-birds/PROMPTS.md`).
+- Letters aren't flat on top: a 4 slopes, an 0 is round, and there are gaps between letters, so a ledge at the
+  height of the tallest letter leaves birds and seeds floating. birds.js draws each letter on a canvas to get the
+  real edge, column by column.
+- style.css is global, so birds.js's class names share a namespace with reader.js's. A skylark from birds.js
+  with the class `lark flying` picked up the carried skylark's `.lark.flying` (fixed position, 1.25× scale) and
+  jumped and grew in flight. birds.js uses `skylark` and `power-line`; grep style.css before naming a class.
