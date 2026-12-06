@@ -164,5 +164,20 @@
       addEventListener('keydown', (event) => event.key === 'Escape' && show('about'))
       addEventListener('resize', fit)
     </script>
+    <script>
+      // On a touch screen the page runs on past the top and bottom of the screen, so the photo shows under
+      // Safari's bars (style.css). Scroll to the middle, and hold it there when everything fits on screen.
+      const above = parseFloat(getComputedStyle(root).getPropertyValue('--above'))
+      if (above) {
+        const below = parseFloat(getComputedStyle(root).getPropertyValue('--below'))
+        const settle = () => {
+          root.classList.toggle('held', root.scrollHeight <= innerHeight + above + below + 1)
+          scrollTo(0, above)
+        }
+        settle()
+        addEventListener('resize', settle)
+        addEventListener('pageshow', settle)
+      }
+    </script>
   </body>
 </html>
