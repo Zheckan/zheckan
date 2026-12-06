@@ -67,7 +67,7 @@
     <main>
       <p class="nick">Zheckan</p>
       <h1 id="name">Yevhenii Zhaivoronok</h1>
-      <div class="about">
+      <div class="about" id="about">
         <p class="intro">Full-stack developer with a BSc in Computer Science (AI/ML) from the Polish-Japanese Academy of Information Technology.</p>
 
         <nav class="links" aria-label="Links">
@@ -119,34 +119,45 @@
       </section>
 
       <!-- Without JavaScript, the sections above simply follow the intro. -->
-      <nav class="index" aria-label="Writing and projects">
+      <button type="button" class="grow" aria-expanded="false" hidden>Show all ↑</button>
+      <nav class="index" aria-label="About, writing and projects">
+        <button type="button" data-show="about" aria-controls="about">About</button>
         <button type="button" data-show="writing" aria-controls="writing">Writing <b></b></button>
         <button type="button" data-show="projects" aria-controls="projects">Projects <b></b></button>
       </nav>
     </main>
     <script>
-      // One small corner, three things in it: the intro, the writing, the projects. Picking one swaps it in place,
-      // so the photo keeps the screen. Picking it again, tapping the name or pressing Escape brings the intro back.
+      // One small corner, three things in it: the intro, the writing, the projects. Each has its tab underneath,
+      // and picking one swaps it in place, so the photo keeps the screen. Tapping the name or pressing Escape also
+      // brings the intro back. A long list scrolls in a short box, and Show all opens it to most of the screen.
       const root = document.documentElement
       const buttons = document.querySelectorAll('.index button')
+      const grow = document.querySelector('.grow')
       for (const button of buttons) {
-        button.querySelector('b').textContent = document.querySelectorAll(`#${button.dataset.show} li`).length
+        const count = button.querySelector('b')
+        if (count) count.textContent = document.querySelectorAll(`#${button.dataset.show} li`).length
       }
       const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)')
       function mark() {
         for (const button of buttons) button.setAttribute('aria-pressed', button.dataset.show === root.dataset.show)
       }
-      // A list only as tall as it needs to be. One that has to scroll gets the full box, faded at both ends.
+      // A list only as tall as it needs to be. One that has to scroll gets a box faded at both ends, and Show all.
       function fit() {
-        const shelf = document.getElementById(root.dataset.show)
-        if (!shelf) return
-        shelf.classList.remove('long')
-        shelf.classList.toggle('long', shelf.scrollHeight > shelf.clientHeight)
+        const shelf = document.querySelector(`.shelf#${root.dataset.show}`)
+        if (shelf) {
+          shelf.classList.remove('long')
+          shelf.classList.toggle('long', shelf.scrollHeight > shelf.clientHeight)
+        }
+        const grown = root.classList.contains('grown')
+        grow.hidden = !shelf || !(grown || shelf.classList.contains('long'))
+        grow.textContent = grown ? 'Show less ↓' : 'Show all ↑'
+        grow.setAttribute('aria-expanded', grown)
       }
       function show(what) {
         if (what === root.dataset.show) return
         const change = () => {
           root.dataset.show = what
+          root.classList.remove('grown')
           mark()
           fit()
         }
@@ -157,9 +168,13 @@
         run.finished.catch(() => {})
       }
       mark()
-      for (const button of buttons) {
-        button.addEventListener('click', () => show(root.dataset.show === button.dataset.show ? 'about' : button.dataset.show))
-      }
+      for (const button of buttons) button.addEventListener('click', () => show(button.dataset.show))
+      // The box grows upwards, pushing the name up with it; once it has, the fades go if everything fits.
+      grow.addEventListener('click', () => {
+        root.classList.toggle('grown')
+        fit()
+      })
+      for (const shelf of document.querySelectorAll('.shelf')) shelf.addEventListener('transitionend', fit)
       document.getElementById('name').addEventListener('click', () => show('about'))
       addEventListener('keydown', (event) => event.key === 'Escape' && show('about'))
       addEventListener('resize', fit)

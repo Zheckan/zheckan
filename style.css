@@ -282,7 +282,6 @@ time {
   text-decoration-color: transparent;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.35em;
-  cursor: pointer;
   transition:
     color 0.25s,
     text-decoration-color 0.25s;
@@ -293,24 +292,70 @@ time {
   text-decoration-color: currentColor;
 }
 
+/* The count reads as part of its tab: same colour, and the underline runs on under it. */
 .index b {
-  margin-left: 0.25em;
-  font-weight: 500;
-  opacity: 0.7;
+  font-weight: inherit;
 }
 
-[data-show] h1 {
-  cursor: pointer;
+/* Show all / Show less, on its own line under a long list, at the right. */
+.grow:not([hidden]) {
+  display: block;
+  margin: 0.2rem 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: 600 0.75rem/1.6 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-shadow: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
+  transition: text-decoration-color 0.25s;
+}
+
+.grow:not([hidden]) + .index {
+  margin-top: 0.9rem;
+}
+
+/* The cursor stays an arrow over these buttons; on a computer the hover shows what can be picked. */
+@media (hover: hover) {
+  .index button:hover {
+    color: var(--fg);
+    text-decoration-color: var(--line);
+  }
+
+  .index button[aria-pressed='true']:hover,
+  .grow:hover {
+    text-decoration-color: currentColor;
+  }
 }
 
 [data-show] .shelf {
   display: none;
   max-height: min(15.5rem, 42svh);
   margin-top: 0.4rem;
+  transition: max-height 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
   padding-top: 0.6rem;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
+}
+
+/* Show all: the list takes the screen up to the name. */
+.grown[data-show] .shelf {
+  max-height: max(min(15.5rem, 42svh), calc(100svh - 15rem));
+}
+
+/* And the photo dims, since the list now reaches its lighter upper part. */
+.has-photo body::before {
+  transition: filter 0.45s;
+}
+
+.has-photo.grown body::before {
+  filter: brightness(0.6);
 }
 
 [data-show] .shelf.long {
@@ -1243,8 +1288,11 @@ main > :not(.prose),
   .hud {
     transition: none !important;
   }
-  .index button {
-    transition: none;
+  .index button,
+  .grow,
+  .shelf,
+  .has-photo body::before {
+    transition: none !important;
   }
 }
 
