@@ -28,7 +28,9 @@ confusion, and non-obvious constraints.
 - sharp's prebuilt binaries can't decode HEIC. Post photos must be JPEG, PNG or WebP.
 - The site is a Cloudflare Worker with static assets, not a Pages project. Without `wrangler.jsonc`,
   `wrangler deploy` stops with "Missing entry-point" and the Workers Builds check fails. The Worker's name in the
-  dashboard must match `name` there.
+  dashboard must match `name` there. PR branches run `wrangler preview` instead, which fails without a `previews`
+  block. A user-owned token with Workers Builds Configuration: Edit reads the build logs through the API;
+  Read isn't enough.
 - `text-box: trim-both cap alphabetic` trims a side-note number to its cap height, yet Chrome and Safari still
   draw the digit about 0.7px low in an 11px mono font. `.aside-mark` makes up for it with less padding on top,
   measured from 10x screenshots. Re-measure if its font or size changes.
