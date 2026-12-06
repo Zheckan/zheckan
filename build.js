@@ -228,13 +228,14 @@ function list(posts, { descriptions = false } = {}) {
 
 const hasPage = (project) => project.body.trim() !== ''
 
-// A project with a write-up links to its page; one without links straight out, in a new tab.
+// A project with a write-up links to its page; one without links straight out, in a new tab, marked ↗ so the
+// two can be told apart.
 function projectList(projects) {
   const items = projects.map((project) => {
     const name = escape(project.title)
     const link = hasPage(project)
       ? `<a href="/projects/${project.slug}/">${name}</a>`
-      : `<a href="${escape(project.link)}" target="_blank" rel="noopener">${name}</a>`
+      : `<a href="${escape(project.link)}" target="_blank" rel="noopener">${name}<span class="out" aria-hidden="true">↗</span></a>`
     return `  <li><time>${project.date.slice(0, 4)}</time><span>${link}<small>${escape(project.description)}</small></span></li>`
   })
   return `<ul class="posts projects">\n${items.join('\n')}\n</ul>`
