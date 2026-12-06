@@ -115,7 +115,7 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } =
     type: 'website',
     image: siteUrl + DEFAULT_PREVIEW,
     meta: '',
-    content: list(posts),
+    content: list(posts, { descriptions: true }),
   })
   await mkdir(join(out, 'blog'), { recursive: true })
   await writeFile(join(out, 'blog', 'index.html'), blogIndex)
@@ -223,10 +223,13 @@ async function readPosts(dir) {
   )
 }
 
-function list(posts) {
-  const items = posts.map(
-    (post) => `  <li><time datetime="${post.date}">${post.date}</time><a href="/blog/${post.slug}/">${escape(post.title)}</a></li>`,
-  )
+// The writing page also shows each post's description under its title, as the projects page does.
+function list(posts, { descriptions = false } = {}) {
+  const items = posts.map((post) => {
+    const link = `<a href="/blog/${post.slug}/">${escape(post.title)}</a>`
+    const about = descriptions && post.description ? `<span>${link}<small>${escape(post.description)}</small></span>` : link
+    return `  <li><time datetime="${post.date}">${post.date}</time>${about}</li>`
+  })
   return `<ul class="posts">\n${items.join('\n')}\n</ul>`
 }
 
