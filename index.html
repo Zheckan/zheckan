@@ -87,39 +87,16 @@
         <!-- posts:end -->
       </section>
 
-      <!-- Newest first. The year is when it started. Projects open in a new tab, so the photo stays where it was. -->
       <section class="shelf" id="projects" aria-labelledby="projects-heading">
         <h2 id="projects-heading">Projects</h2>
-        <ul class="posts">
-          <li>
-            <time>2026</time>
-            <span><a href="https://github.com/Zheckan/zheckan" target="_blank" rel="noopener">zheckan.com</a><small>This site: a photo, a markdown blog, and birds on the 404 page.</small></span>
-          </li>
-          <li>
-            <time>2026</time>
-            <span><a href="https://github.com/Zheckan/shvyd" target="_blank" rel="noopener">shvyd</a><small>Translates the text you select, in a small popup beside it, in any Chromium browser.</small></span>
-          </li>
-          <li>
-            <time>2026</time>
-            <span><a href="https://github.com/Zheckan/skellige" target="_blank" rel="noopener">skellige</a><small>Starts several Live Activities with one command, to see how they share the Dynamic Island.</small></span>
-          </li>
-          <li>
-            <time>2026</time>
-            <span><a href="https://github.com/Zheckan/zrub" target="_blank" rel="noopener">zrub</a><small>Installs engineering guides, prompts and templates into a project, or reads them on the fly.</small></span>
-          </li>
-          <li>
-            <time>2026</time>
-            <span><a href="https://github.com/Zheckan/iwillnotpayforleetcodepremium" target="_blank" rel="noopener">iwillnotpayforleetcodepremium</a><small>LeetCode practice on my own machine, with AI as a coach that doesn't give the answer away.</small></span>
-          </li>
-          <li>
-            <time>2026</time>
-            <span><a href="https://life-on-the-grid.vercel.app/" target="_blank" rel="noopener">life-calendar</a><small>A phone wallpaper with a dot for every day, updated daily.</small></span>
-          </li>
-        </ul>
+        <!-- The build fills this in from projects.json. -->
+        <!-- projects:start -->
+        <ul class="posts projects"></ul>
+        <!-- projects:end -->
       </section>
 
       <!-- Without JavaScript, the sections above simply follow the intro. -->
-      <button type="button" class="grow" aria-expanded="false" hidden>Show all ↑</button>
+      <a class="show-all" hidden>Show all →</a>
       <nav class="index" aria-label="About, writing and projects">
         <button type="button" data-show="about" aria-controls="about">About</button>
         <button type="button" data-show="writing" aria-controls="writing">Writing <b></b></button>
@@ -129,10 +106,10 @@
     <script>
       // One small corner, three things in it: the intro, the writing, the projects. Each has its tab underneath,
       // and picking one swaps it in place, so the photo keeps the screen. Tapping the name or pressing Escape also
-      // brings the intro back. A long list scrolls in a short box, and Show all opens it to most of the screen.
+      // brings the intro back. A long list scrolls in a short box, and Show all opens its own page.
       const root = document.documentElement
       const buttons = document.querySelectorAll('.index button')
-      const grow = document.querySelector('.grow')
+      const showAll = document.querySelector('.show-all')
       for (const button of buttons) {
         const count = button.querySelector('b')
         if (count) count.textContent = document.querySelectorAll(`#${button.dataset.show} li`).length
@@ -141,6 +118,7 @@
       function mark() {
         for (const button of buttons) button.setAttribute('aria-pressed', button.dataset.show === root.dataset.show)
       }
+      const pages = { writing: '/blog/', projects: '/projects/' }
       // A list only as tall as it needs to be. One that has to scroll gets a box faded at both ends, and Show all.
       function fit() {
         const shelf = document.querySelector(`.shelf#${root.dataset.show}`)
@@ -148,16 +126,13 @@
           shelf.classList.remove('long')
           shelf.classList.toggle('long', shelf.scrollHeight > shelf.clientHeight)
         }
-        const grown = root.classList.contains('grown')
-        grow.hidden = !shelf || !(grown || shelf.classList.contains('long'))
-        grow.textContent = grown ? 'Show less ↓' : 'Show all ↑'
-        grow.setAttribute('aria-expanded', grown)
+        showAll.hidden = !shelf?.classList.contains('long')
+        showAll.href = pages[root.dataset.show] ?? ''
       }
       function show(what) {
         if (what === root.dataset.show) return
         const change = () => {
           root.dataset.show = what
-          root.classList.remove('grown')
           mark()
           fit()
         }
@@ -169,12 +144,6 @@
       }
       mark()
       for (const button of buttons) button.addEventListener('click', () => show(button.dataset.show))
-      // The box grows upwards, pushing the name up with it; once it has, the fades go if everything fits.
-      grow.addEventListener('click', () => {
-        root.classList.toggle('grown')
-        fit()
-      })
-      for (const shelf of document.querySelectorAll('.shelf')) shelf.addEventListener('transitionend', fit)
       document.getElementById('name').addEventListener('click', () => show('about'))
       addEventListener('keydown', (event) => event.key === 'Escape' && show('about'))
       addEventListener('resize', fit)

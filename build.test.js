@@ -136,6 +136,24 @@ test('the homepage lists every post, newest first', async () => {
   assert.doesNotMatch(homepage, /Placeholder/)
 })
 
+test('projects.json fills the homepage and the projects page, and they open in a new tab', async () => {
+  const root = await site({})
+  await writeFile(join(root, 'index.html'), '<main>\n<!-- projects:start -->\n<ul></ul>\n<!-- projects:end -->\n</main>')
+  const projects = [
+    { year: 2026, name: 'zrub', url: 'https://github.com/Zheckan/zrub', about: 'Guides & prompts.' },
+    { year: 2025, name: 'shvyd', url: 'https://github.com/Zheckan/shvyd', about: 'Translates <selected> text.' },
+  ]
+  await writeFile(join(root, 'projects.json'), JSON.stringify(projects))
+  await build({ root })
+  const row = /<time>2026<\/time><span><a href="https:\/\/github.com\/Zheckan\/zrub" target="_blank" rel="noopener">zrub<\/a><small>Guides &amp; prompts.<\/small>/
+  assert.match(await read(root, 'index.html'), row)
+  const page = await read(root, 'projects/index.html')
+  assert.match(page, row)
+  assert.match(page, /<h1>Projects<\/h1>/)
+  assert.match(page, /Translates &lt;selected&gt; text./)
+  assert.match(await read(root, 'sitemap.xml'), /<loc>https:\/\/zheckan.com\/projects\/<\/loc>/)
+})
+
 test('the homepage asks only for photo sizes the build makes', async () => {
   const homepage = await readFile(new URL('index.html', import.meta.url), 'utf8')
   assert.ok(homepage.includes(`fit([${BACKGROUND_HEIGHTS.join(', ')}]`))
