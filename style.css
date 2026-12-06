@@ -56,6 +56,9 @@
 /* With a photo behind it, the text is always light, whatever the system theme. */
 :root.has-photo {
   color-scheme: dark;
+  /* How far the photo runs on past the top and bottom of the screen (below). */
+  --above: 0px;
+  --below: 0px;
   --fg: #fafaf9;
   --muted: rgb(250 250 249 / 0.88);
   --line: rgb(250 250 249 / 0.45);
@@ -94,10 +97,16 @@ body {
   position: fixed;
   inset: 0;
   z-index: -1;
+  /* Measured from the bottom of the screen, not of this layer, which runs on under Safari's bars on a phone. */
   background:
     /* Darkens the bottom-left corner where the text sits, so it reads on white sky as well as on black. */
-    radial-gradient(ellipse 85% 75% at 0% 100%, rgb(0 0 0 / 0.7), transparent 75%),
-    linear-gradient(to top, rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.35) 40%, rgb(0 0 0 / 0.05) 75%),
+    radial-gradient(85% 75svh at 0 calc(100% - var(--below)), rgb(0 0 0 / 0.7), transparent 75%),
+    linear-gradient(
+      to top,
+      rgb(0 0 0 / 0.85) var(--below),
+      rgb(0 0 0 / 0.35) calc(var(--below) + 40svh),
+      rgb(0 0 0 / 0.05) calc(var(--below) + 75svh)
+    ),
     var(--photo) center / cover;
 }
 
@@ -114,47 +123,34 @@ body {
   pointer-events: none;
 }
 
-/* The strips that colour Safari's bars on iPhone (index.html): each is the colour of the photo along its edge,
-   fading into the photo. Until the photo loads they match the page behind it. Safari only counts a strip that
-   is on top and a few pixels tall, and computers have no such bars, so they show on touch screens only. */
-.bar-tint {
-  display: none;
-}
-
+/* Safari on iPhone draws a page only between its bars, unless the page is scrolled: then what's above and
+   below the screen shows through them. So on a touch screen the page is a little taller than the screen, with
+   the photo over all of it, and index.html scrolls it to the middle and holds it there. */
 @media (hover: none) {
-  .has-photo .bar-tint {
-    display: block;
+  :root.has-photo {
+    --above: 100px;
+    --below: 120px;
   }
-}
 
-.has-photo .bar-tint {
-  position: fixed;
-  left: 0;
-  right: 0;
-  height: 3rem;
-  pointer-events: none;
-}
+  .has-photo body {
+    position: relative;
+    min-height: calc(100svh + var(--above) + var(--below));
+    padding-bottom: calc(clamp(16px, 6vw, 72px) + var(--below));
+  }
 
-.bar-tint.top {
-  top: 0;
-  background: var(--edge-top, #0c0a09);
-  mask: linear-gradient(#000, transparent);
-}
+  .has-photo body::before,
+  .has-photo body::after {
+    position: absolute;
+  }
 
-.bar-tint.bottom {
-  bottom: 0;
-  background: var(--edge-bottom, #0c0a09);
-  mask: linear-gradient(transparent, #000);
+  /* Pinch zoom still works, and the lists still scroll inside themselves. */
+  .has-photo.held body {
+    touch-action: pinch-zoom;
+  }
 }
 
 main {
   max-width: 34rem;
-}
-
-/* Above the edge strips. */
-.has-photo main {
-  position: relative;
-  z-index: 1;
 }
 
 .nick {

@@ -59,15 +59,11 @@
         const root = document.documentElement
         root.classList.add('has-photo')
         root.style.setProperty('--photo', `url('img/bg/${src}')`)
-        root.dataset.photo = `img/bg/${src}`
         root.style.setProperty('--caption', JSON.stringify(caption))
       }
     </script>
   </head>
   <body>
-    <!-- Safari on iPhone paints its top and bottom bars in the colour of what's fixed at those edges. -->
-    <div class="bar-tint top" aria-hidden="true"></div>
-    <div class="bar-tint bottom" aria-hidden="true"></div>
     <main>
       <p class="nick">Zheckan</p>
       <h1 id="name">Yevhenii Zhaivoronok</h1>
@@ -169,47 +165,18 @@
       addEventListener('resize', fit)
     </script>
     <script>
-      // Safari on iPhone shows the page only between its bars, and paints the bars in the colour of a strip fixed
-      // at each edge. Each strip takes the colour along that edge of the photo, as the page shows it: cropped to
-      // the screen and darkened by the gradients in style.css. It fades into the photo, so the photo seems to run
-      // on under the bars.
-      function tintEdges(photo) {
-        const width = 48
-        const height = Math.round((width * innerHeight) / innerWidth)
-        const canvas = Object.assign(document.createElement('canvas'), { width, height })
-        const context = canvas.getContext('2d', { willReadFrequently: true })
-        const scale = Math.max(width / photo.naturalWidth, height / photo.naturalHeight)
-        const drawn = [photo.naturalWidth * scale, photo.naturalHeight * scale]
-        context.drawImage(photo, (width - drawn[0]) / 2, (height - drawn[1]) / 2, ...drawn)
-        const pixels = context.getImageData(0, 0, width, height).data
-        // How much of the photo the page's gradients cover at a point, from 0 to 1: the radial one in the
-        // bottom-left corner over the linear one from the bottom.
-        const linear = (up) => (up < 0.4 ? 0.85 - 1.25 * up : up < 0.75 ? 0.35 - (0.3 * (up - 0.4)) / 0.35 : 0.05)
-        const radial = (x, y) => Math.max(0, 0.7 * (1 - Math.hypot(x / 0.85, (1 - y) / 0.75) / 0.75))
-        const average = (rows) => {
-          const sum = [0, 0, 0]
-          for (const row of rows) {
-            for (let column = 0; column < width; column++) {
-              const x = (column + 0.5) / width
-              const y = (row + 0.5) / height
-              const kept = (1 - linear(1 - y)) * (1 - radial(x, y))
-              for (let channel = 0; channel < 3; channel++) sum[channel] += pixels[(row * width + column) * 4 + channel] * kept
-            }
-          }
-          return `rgb(${sum.map((total) => Math.round(total / (rows.length * width))).join(' ')})`
+      // On a touch screen the page runs on past the top and bottom of the screen, so the photo shows under
+      // Safari's bars (style.css). Scroll to the middle, and hold it there when everything fits on screen.
+      const above = parseFloat(getComputedStyle(root).getPropertyValue('--above'))
+      if (above) {
+        const below = parseFloat(getComputedStyle(root).getPropertyValue('--below'))
+        const settle = () => {
+          root.classList.toggle('held', root.scrollHeight <= innerHeight + above + below + 1)
+          scrollTo(0, above)
         }
-        root.style.setProperty('--edge-top', average([0, 1]))
-        root.style.setProperty('--edge-bottom', average([height - 2, height - 1]))
-      }
-      // Only touch screens show the strips (style.css).
-      if (root.dataset.photo && matchMedia('(hover: none)').matches) {
-        const photo = new Image()
-        photo.src = root.dataset.photo
-        photo.decode().then(() => {
-          tintEdges(photo)
-          // Turning the phone crops the photo differently.
-          addEventListener('resize', () => tintEdges(photo))
-        }, () => {})
+        settle()
+        addEventListener('resize', settle)
+        addEventListener('pageshow', settle)
       }
     </script>
   </body>

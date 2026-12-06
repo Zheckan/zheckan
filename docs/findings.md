@@ -57,8 +57,10 @@ confusion, and non-obvious constraints.
   while it's open: the bars turn solid and keep their colour when the page's theme changes under them.
   `.reader::backdrop { display: none }` keeps the bars showing the page, and light dismiss still works.
   Checked in the iOS 27.2 simulator.
-- Safari on iPhone shows a page only between its status bar and toolbar, and ignores `viewport-fit=cover` in a
-  normal tab. It paints each bar in the `background-color` of a fixed element at that edge, if the element is
-  on top (not behind other content or at a negative z-index) and a few pixels tall: 1–2px strips are ignored,
-  6px count, and a `mask` doesn't stop it. Pseudo-elements behind the page didn't count. The homepage's
-  `.bar-tint` strips use this to carry the photo's edge colours into the bars. Checked in the iOS 27.2 simulator.
+- Safari on iPhone shows a page only between its status bar and toolbar while it's scrolled to the top, and
+  ignores `viewport-fit=cover` in a normal tab: a fixed layer stretched past the screen's edges and a background
+  image on the root don't reach under the bars. Scrolled content does show through both bars, so the homepage
+  is a little taller than the screen on touch screens and scrolls itself to the middle (`--above`, `--below`).
+  A programmatic scroll leaves Safari's toolbar full size. The bars' solid colour otherwise comes from the
+  `background-color` of a fixed element on top at that edge, at least a few pixels tall. Checked in the iOS
+  27.2 simulator.
