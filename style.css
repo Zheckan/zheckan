@@ -114,8 +114,47 @@ body {
   pointer-events: none;
 }
 
+/* The strips that colour Safari's bars on iPhone (index.html): each is the colour of the photo along its edge,
+   fading into the photo. Until the photo loads they match the page behind it. Safari only counts a strip that
+   is on top and a few pixels tall, and computers have no such bars, so they show on touch screens only. */
+.bar-tint {
+  display: none;
+}
+
+@media (hover: none) {
+  .has-photo .bar-tint {
+    display: block;
+  }
+}
+
+.has-photo .bar-tint {
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: 3rem;
+  pointer-events: none;
+}
+
+.bar-tint.top {
+  top: 0;
+  background: var(--edge-top, #0c0a09);
+  mask: linear-gradient(#000, transparent);
+}
+
+.bar-tint.bottom {
+  bottom: 0;
+  background: var(--edge-bottom, #0c0a09);
+  mask: linear-gradient(transparent, #000);
+}
+
 main {
   max-width: 34rem;
+}
+
+/* Above the edge strips. */
+.has-photo main {
+  position: relative;
+  z-index: 1;
 }
 
 .nick {
