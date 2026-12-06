@@ -87,33 +87,33 @@
         <!-- posts:end -->
       </section>
 
-      <!-- Newest first. The year is when it started. -->
+      <!-- Newest first. The year is when it started. Projects open in a new tab, so the photo stays where it was. -->
       <section class="shelf" id="projects" aria-labelledby="projects-heading">
         <h2 id="projects-heading">Projects</h2>
         <ul class="posts">
           <li>
             <time>2026</time>
-            <span><a href="https://github.com/Zheckan/zheckan">zheckan.com</a><small>This site: a photo, a markdown blog, and birds on the 404 page.</small></span>
+            <span><a href="https://github.com/Zheckan/zheckan" target="_blank" rel="noopener">zheckan.com</a><small>This site: a photo, a markdown blog, and birds on the 404 page.</small></span>
           </li>
           <li>
             <time>2026</time>
-            <span><a href="https://github.com/Zheckan/shvyd">shvyd</a><small>Translates the text you select, in a small popup beside it, in any Chromium browser.</small></span>
+            <span><a href="https://github.com/Zheckan/shvyd" target="_blank" rel="noopener">shvyd</a><small>Translates the text you select, in a small popup beside it, in any Chromium browser.</small></span>
           </li>
           <li>
             <time>2026</time>
-            <span><a href="https://github.com/Zheckan/skellige">skellige</a><small>Starts several Live Activities with one command, to see how they share the Dynamic Island.</small></span>
+            <span><a href="https://github.com/Zheckan/skellige" target="_blank" rel="noopener">skellige</a><small>Starts several Live Activities with one command, to see how they share the Dynamic Island.</small></span>
           </li>
           <li>
             <time>2026</time>
-            <span><a href="https://github.com/Zheckan/zrub">zrub</a><small>Installs engineering guides, prompts and templates into a project, or reads them on the fly.</small></span>
+            <span><a href="https://github.com/Zheckan/zrub" target="_blank" rel="noopener">zrub</a><small>Installs engineering guides, prompts and templates into a project, or reads them on the fly.</small></span>
           </li>
           <li>
             <time>2026</time>
-            <span><a href="https://github.com/Zheckan/iwillnotpayforleetcodepremium">iwillnotpayforleetcodepremium</a><small>LeetCode practice on my own machine, with AI as a coach that doesn't give the answer away.</small></span>
+            <span><a href="https://github.com/Zheckan/iwillnotpayforleetcodepremium" target="_blank" rel="noopener">iwillnotpayforleetcodepremium</a><small>LeetCode practice on my own machine, with AI as a coach that doesn't give the answer away.</small></span>
           </li>
           <li>
             <time>2026</time>
-            <span><a href="https://life-on-the-grid.vercel.app/">life-calendar</a><small>A phone wallpaper with a dot for every day, updated daily.</small></span>
+            <span><a href="https://life-on-the-grid.vercel.app/" target="_blank" rel="noopener">life-calendar</a><small>A phone wallpaper with a dot for every day, updated daily.</small></span>
           </li>
         </ul>
       </section>
@@ -136,11 +136,19 @@
       function mark() {
         for (const button of buttons) button.setAttribute('aria-pressed', button.dataset.show === root.dataset.show)
       }
+      // A list only as tall as it needs to be. One that has to scroll gets the full box, faded at both ends.
+      function fit() {
+        const shelf = document.getElementById(root.dataset.show)
+        if (!shelf) return
+        shelf.classList.remove('long')
+        shelf.classList.toggle('long', shelf.scrollHeight > shelf.clientHeight)
+      }
       function show(what) {
         if (what === root.dataset.show) return
         const change = () => {
           root.dataset.show = what
           mark()
+          fit()
         }
         if (!document.startViewTransition || reduceMotion.matches) return change()
         // The browser skips the animation if, say, the phone rotates halfway; the change itself still happens.
@@ -154,6 +162,7 @@
       }
       document.getElementById('name').addEventListener('click', () => show('about'))
       addEventListener('keydown', (event) => event.key === 'Escape' && show('about'))
+      addEventListener('resize', fit)
     </script>
   </body>
 </html>

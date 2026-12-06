@@ -221,8 +221,9 @@ time {
 }
 
 /* The homepage corner (the script at the end of index.html): the intro, the writing or the projects, one at a
-   time in the same place, so the photo keeps the screen. A long list scrolls inside a short box that fades out
-   at both ends; the padding lets its first and last lines sit clear of the fades. */
+   time in the same place, so the photo keeps the screen. A short list takes only the room it needs. A long one
+   scrolls inside a short box that fades out at both ends; the padding lets its first and last lines sit clear
+   of the fades. */
 .index {
   display: none;
 }
@@ -269,12 +270,16 @@ time {
 
 [data-show] .shelf {
   display: none;
-  height: min(15.5rem, 42svh);
+  max-height: min(15.5rem, 42svh);
   margin-top: 0.4rem;
-  padding: 0.6rem 0 2.5rem;
+  padding-top: 0.6rem;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
+}
+
+[data-show] .shelf.long {
+  padding-bottom: 2.5rem;
   mask: linear-gradient(transparent, #000 0.6rem calc(100% - 2.5rem), transparent);
 }
 
