@@ -3,7 +3,7 @@
 
 Yevhenii Zhaivoronok's personal site at https://zheckan.com: a homepage with a random grayscale photo, and a
 blog. Plain HTML, CSS and browser JavaScript with no framework and no bundler. `build.js` turns markdown posts
-into pages in `dist/`, and Cloudflare Pages publishes `main`.
+into pages in `dist/`, and a Cloudflare Worker (Workers Builds, `wrangler.jsonc`) publishes `main`.
 
 The owner reads mostly on a phone. Reader features are hidden, useful interactions a reader stumbles on
 (pinch to resize, tap the skylark for the outline, side notes in the margin), never gimmicks or big buttons.

@@ -1,8 +1,9 @@
 # Runs on every PR and on main. Tests and Build are separate checks, so a failure shows which one broke and
 # can be rerun alone. Keep these two names: branch rules may require them.
 #
-# Publishing is not done here. Cloudflare Pages is connected to the repo and builds it itself, with the build
-# command `pnpm build` and the output directory `dist`. It reads the Node version from .node-version, like CI.
+# Publishing is not done here. Cloudflare Workers Builds is connected to the repo and builds it itself: the build
+# command `pnpm build`, then `npx wrangler deploy`, which uploads dist/ as wrangler.jsonc says. It reads the Node
+# version from .node-version, like CI.
 name: CI
 
 on:
