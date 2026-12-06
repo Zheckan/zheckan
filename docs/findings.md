@@ -53,3 +53,7 @@ confusion, and non-obvious constraints.
 - To try the site with made-up posts, copy the files into a scratch folder; don't symlink them. `build()` copies a
   symlinked `index.html` or `img/` into `dist/` as a link, and then writes the post list and resized photos
   through it into the repo.
+- Safari on iPhone (iOS 26 and later) tints its top and bottom bars from a popover's or dialog's `::backdrop`
+  while it's open: the bars turn solid and keep their colour when the page's theme changes under them.
+  `.reader::backdrop { display: none }` keeps the bars showing the page, and light dismiss still works.
+  Checked in the iOS 27.2 simulator.
