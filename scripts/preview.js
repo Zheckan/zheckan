@@ -1,4 +1,4 @@
-// `pnpm preview`: serves the site with drafts at http://localhost:4173 and rebuilds it each time a
+// `pnpm preview`: serves the site with drafts at http://localhost:2442 and rebuilds it each time a
 // page loads, so saving a post and refreshing the browser shows the change. For writing only, not for hosting.
 // `pnpm preview:phone` also lets other devices on the same Wi-Fi open it, to try the site on a real phone.
 import { networkInterfaces } from 'node:os'
@@ -6,7 +6,7 @@ import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname, join, normalize } from 'node:path'
 
-const PORT = Number(process.env.PORT) || 4173
+const PORT = Number(process.env.PORT) || 2442
 const PHONE = process.argv.includes('--phone')
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -34,7 +34,8 @@ let building = rebuild()
 createServer(async (request, response) => {
   let path = normalize(decodeURIComponent(new URL(request.url, 'http://localhost').pathname))
   if (path.endsWith('/')) path += 'index.html'
-  if (path.endsWith('.html')) building = building.catch(() => {}).then(rebuild)
+  // A page, or a path with no extension, which may be a missing page that gets the fresh 404.
+  if (path.endsWith('.html') || !extname(path)) building = building.catch(() => {}).then(rebuild)
 
   try {
     await building

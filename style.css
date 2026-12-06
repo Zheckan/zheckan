@@ -1034,3 +1034,78 @@ main > :not(.prose),
     transition: none !important;
   }
 }
+
+/* Birds, from birds.js: a layer over the whole page that the pointer passes through. A bird's position is
+   where its feet are. Its frames are two sprite sheets used as masks, so they take the text colour: ground
+   poses in a 256×280 cell with the feet at (128, 270), shown at an eighth of that size, and flight poses in a
+   256×256 cell. The flight poses were drawn with a smaller bird, its head about 0.57 the size of a sitting
+   one's, so they are shown 1.75 times larger, placed so the landing pose's feet and beak meet the sitting
+   pose's. */
+body:has(> .flock) {
+  position: relative;
+}
+
+.flock {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  color: var(--fg);
+  pointer-events: none;
+}
+
+.bird,
+.seed {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+
+.has-photo :is(.bird, .seed) {
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.55));
+}
+
+.bird {
+  width: 32px;
+  height: 35px;
+  margin: -33.75px 0 0 -16px;
+}
+
+.bird > span {
+  position: absolute;
+  background: currentColor;
+  mask-repeat: no-repeat;
+}
+
+.bird .pose {
+  inset: 0;
+  mask-image: url('img/birds-ground.png');
+  mask-size: 700% 100%;
+  mask-position: calc(var(--frame, 0) * 100% / 6) 0;
+}
+
+.bird .wings {
+  display: none;
+  top: -5.625px;
+  left: -20.5px;
+  width: 56px;
+  height: 56px;
+  mask-image: url('img/birds-flight.png');
+  mask-size: 600% 100%;
+  mask-position: calc(var(--frame, 0) * 100% / 5) 0;
+}
+
+.bird.flying .pose {
+  display: none;
+}
+
+.bird.flying .wings {
+  display: block;
+}
+
+/* Each seed's own shape is set as its mask by birds.js. */
+.seed {
+  background: currentColor;
+  mask: center / 100% 100% no-repeat;
+}
