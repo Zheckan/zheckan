@@ -17,6 +17,10 @@ importers:
       sharp:
         specifier: 0.35.5
         version: 0.35.5
+    devDependencies:
+      harper.js:
+        specifier: 3.2.0
+        version: 3.2.0
 
 packages:
 
@@ -176,6 +180,12 @@ packages:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
     engines: {node: '>=8'}
 
+  fflate@0.8.3:
+    resolution: {integrity: sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA==}
+
+  harper.js@3.2.0:
+    resolution: {integrity: sha512-TDsvGAavw1G0tDNzAkzDkv2Q/Z0kRSXgA4cJepdiiqJ9AJH2dr68D40W7W5uKiskZES/u3mjfgIdOEXVZCdhtA==}
+
   marked@18.3.0:
     resolution: {integrity: sha512-ed8zmPXlBb3UfGXN5iHMQyMhFpdqLgoV5umUXx/Q1R+FW3q8VpqpyoKUwlENL9appo2UMvNLURDVaT3AMOryGA==}
     engines: {node: '>= 20'}
@@ -314,6 +324,12 @@ snapshots:
     optional: true
 
   detect-libc@2.1.2: {}
+
+  fflate@0.8.3: {}
+
+  harper.js@3.2.0:
+    dependencies:
+      fflate: 0.8.3
 
   marked@18.3.0: {}
 

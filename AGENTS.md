@@ -37,6 +37,10 @@ The logo is the skylark in `img/logo.svg`.
   real touch events, such as Playwright's `hasTouch` and CDP `Input.dispatchTouchEvent` for pinches.
 - CI runs `Tests` and `Build` as separate checks on every PR (`.github/workflows/ci.yml`). Labels come from
   the Clef workflow in `.github/workflows/labels.yml`.
+- A PR that changes a post gets a review comment from `.github/workflows/post-review.yml`: plain checks, Harper
+  for spelling and grammar, and Clef on whether it's ready. `pnpm review posts/<slug>` prints the same review
+  locally, with Clef only when `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_TOKEN` are set. Names Harper doesn't
+  know go in `posts/words.txt`.
 
 ## FINDINGS
 
