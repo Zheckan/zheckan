@@ -40,3 +40,6 @@ confusion, and non-obvious constraints.
 - Clef's `score` answer is a probability-weighted level that can land between levels (3.6 of 4), not a whole
   number. On two made-up posts, a finished one scored 3.6 and rough notes 0.4, with every yes-or-no question on
   the right side of 0.5.
+- Image-generated keyframes drift in scale between sheets: the skylark's flight frames came out at 0.57 of its
+  perched size. When asking for frames, require a same-scale check (match the head and beak of one frame against
+  the others) and a stated landing-to-perch alignment, as `design/wire-birds/PROMPTS.md` records.
