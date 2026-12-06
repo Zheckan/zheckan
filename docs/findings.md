@@ -28,3 +28,9 @@ confusion, and non-obvious constraints.
 - sharp's prebuilt binaries can't decode HEIC. Post photos must be JPEG, PNG or WebP.
 - `main-protection` doesn't yet require the `Tests` and `Build` checks. Add them once the stacked PRs #1–#7 are
   merged; requiring them earlier blocks merging PRs that predate the workflow.
+- `text-box: trim-both cap alphabetic` trims a side-note number to its cap height, yet Chrome and Safari still
+  draw the digit about 0.7px low in an 11px mono font. `.aside-mark` makes up for it with less padding on top,
+  measured from 10x screenshots. Re-measure if its font or size changes.
+- Chrome on a Mac can't reach SF Mono by name unless the reader installed it, so code shows in Menlo there; Safari
+  reaches it through `ui-monospace`. SF Pro is the system font, so `-apple-system` and `BlinkMacSystemFont` reach
+  it in both.

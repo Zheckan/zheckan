@@ -12,7 +12,8 @@
 // Further down are things a reader finds by accident: shrinking the text past its smallest size, or tapping
 // the skylark, folds the post into its outline; a skylark on a wire at the top shows how far along the reader
 // is and how many minutes are left; the post reopens where the reader stopped; a double-click on a paragraph
-// dims the rest; and side notes move into the margin when there's room. photos.js lets a reader move photos.
+// dims the rest; side notes move into the margin when there's room; and code blocks have a copy button.
+// photos.js lets a reader move photos.
 const root = document.documentElement
 const column = document.querySelector('.column')
 const prose = document.querySelector('.prose')
@@ -396,6 +397,49 @@ prose?.addEventListener('keydown', (event) => {
   if (outline.open && event.key === 'Enter' && event.target.matches('h2, h3')) closeOutline(event.target)
 })
 
+// Every code block gets a copy button: it shows on hover with a mouse, and always on a touch screen. Built here
+// rather than at build time, so a page without this script has no button that does nothing.
+for (const pre of prose?.querySelectorAll(':scope > pre') ?? []) {
+  const code = document.createElement('div')
+  code.className = 'code'
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'copy'
+  button.textContent = 'Copy'
+  pre.replaceWith(code)
+  code.append(pre, button)
+  let reset
+  button.addEventListener('click', async () => {
+    const text = pre.textContent.replace(/\n$/, '')
+    let result = 'Copied'
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch {
+      result = copyBySelection(pre) ? 'Copied' : 'Selected'
+    }
+    button.textContent = result
+    button.classList.add('done')
+    clearTimeout(reset)
+    reset = setTimeout(() => {
+      button.textContent = 'Copy'
+      button.classList.remove('done')
+    }, 1600)
+  })
+}
+
+// The Clipboard API only exists on secure pages, and `pnpm preview:phone` serves plain http over Wi-Fi. There the
+// old copy command still works; if even that fails, the code stays selected for the reader to copy.
+function copyBySelection(element) {
+  const selection = getSelection()
+  selection.selectAllChildren(element)
+  let copied = false
+  try {
+    copied = document.execCommand('copy')
+  } catch {}
+  if (copied) selection.removeAllRanges()
+  return copied
+}
+
 // The post remembers where its reader stopped, by paragraph rather than by pixel so it survives a new text
 // size, and opens there next time with a mark beside that paragraph. Reaching the end forgets the place.
 const blocks = prose ? [...prose.children] : []
@@ -495,14 +539,14 @@ function focusOn(block, { scroll = true } = {}) {
 const blockAt = (target) => target.closest?.('.prose > *')
 prose?.addEventListener('dblclick', (event) => {
   const block = blockAt(event.target)
-  if (outline.open || !block || event.target.closest('a, img, .aside')) return
+  if (outline.open || !block || event.target.closest('a, img, .aside, .copy')) return
   getSelection()?.removeAllRanges()
   focusOn(focused === block ? null : block, { scroll: false })
   if (focused) say('Focus. J and K move it, Esc ends it', 2500)
 })
 prose?.addEventListener('click', (event) => {
   const block = focused && blockAt(event.target)
-  if (block && block !== focused && !event.target.closest('a, .aside')) focusOn(block, { scroll: false })
+  if (block && block !== focused && !event.target.closest('a, .aside, .copy')) focusOn(block, { scroll: false })
 })
 
 let focusTimer
