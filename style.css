@@ -158,7 +158,8 @@ a:hover {
   margin-top: 1.5rem;
 }
 
-.writing {
+/* Writing and projects. Without JavaScript they follow the intro. */
+.shelf {
   margin-top: 3rem;
 }
 
@@ -201,8 +202,122 @@ time {
   font: 0.8rem var(--mono);
 }
 
-.more {
-  margin-top: 0.75rem;
+/* A project: its name, and one line about it underneath. A long name wraps instead of running out of the list. */
+.posts li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#projects time {
+  min-width: 2.75rem;
+}
+
+.posts small {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+/* The homepage corner (the script at the end of index.html): the intro, the writing or the projects, one at a
+   time in the same place, so the photo keeps the screen. A long list scrolls inside a short box that fades out
+   at both ends; the padding lets its first and last lines sit clear of the fades. */
+.index {
+  display: none;
+}
+
+[data-show] .index {
+  display: flex;
+  gap: 1.5rem;
+  margin-top: 1.4rem;
+}
+
+.index button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: 600 0.8rem/1.6 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-shadow: inherit;
+  cursor: pointer;
+}
+
+.index button[aria-pressed='true'] {
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
+}
+
+.index b {
+  margin-left: 0.25em;
+  font-weight: 500;
+  opacity: 0.7;
+}
+
+[data-show] h1 {
+  cursor: pointer;
+}
+
+[data-show] .shelf {
+  display: none;
+  height: min(15.5rem, 42svh);
+  margin-top: 0.4rem;
+  padding: 0.6rem 0 2.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask: linear-gradient(transparent, #000 0.6rem calc(100% - 2.5rem), transparent);
+}
+
+/* Opening /#projects focuses the list, and the fade would clip its focus ring to one stray edge. The links
+   inside still show theirs. */
+[data-show] .shelf:focus {
+  outline: none;
+}
+
+[data-show] .shelf::-webkit-scrollbar {
+  display: none;
+}
+
+[data-show] .shelf h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[data-show] .shelf .posts li {
+  padding: 0.45rem 0;
+}
+
+[data-show] .shelf .posts li:first-child {
+  border-top: 0;
+}
+
+[data-show='about'] .about {
+  animation: appear 0.2s ease-out;
+}
+
+[data-show]:not([data-show='about']) .about {
+  display: none;
+}
+
+[data-show='writing'] #writing,
+[data-show='projects'] #projects {
+  display: block;
+  animation: appear 0.2s ease-out;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 
 /* Post pages and the blog index: plain light or dark, no photo.
@@ -1032,6 +1147,10 @@ main > :not(.prose),
   .lark,
   .hud {
     transition: none !important;
+  }
+  .about,
+  .shelf {
+    animation: none !important;
   }
 }
 

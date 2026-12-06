@@ -53,3 +53,6 @@ confusion, and non-obvious constraints.
 - To try the site with made-up posts, copy the files into a scratch folder; don't symlink them. `build()` copies a
   symlinked `index.html` or `img/` into `dist/` as a link, and then writes the post list and resized photos
   through it into the repo.
+- Opening a link to an element's id (/#projects) focuses that element when it scrolls, since Chrome makes scroll
+  containers focusable. A `mask` or `overflow` on it clips the focus ring to one stray line along an edge, so
+  the homepage's lists turn the ring off on the box; the links inside keep theirs.
