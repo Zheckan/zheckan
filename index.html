@@ -151,9 +151,8 @@
     </script>
     <script>
       // On a touch screen the page runs on past the top and bottom of the screen, so the photo shows under
-      // Safari's bars (style.css). Scroll to the middle, and hold it there when everything fits on screen, so a
-      // wheel or a key doesn't move it either, unless the reader has zoomed in. It checks again on every resize,
-      // since a window can become a touch screen, as DevTools' phone mode does.
+      // Safari's bars (style.css). Scroll to the middle, and hold it there when everything fits on screen. It
+      // checks again on every resize, since a window can become a touch screen, as DevTools' phone mode does.
       const extra = (name) => parseFloat(getComputedStyle(root).getPropertyValue(name)) || 0
       let above = 0
       const settle = () => {
@@ -165,10 +164,15 @@
       addEventListener('resize', settle)
       addEventListener('pageshow', settle)
       matchMedia('(hover: none)').addEventListener('change', settle)
-      addEventListener('scroll', () => {
-        const zoomed = (window.visualViewport?.scale ?? 1) > 1.01
-        if (root.classList.contains('held') && !zoomed && scrollY !== above) scrollTo(0, above)
-      })
+      // Touch can't move a held page (style.css), but a wheel can, as in DevTools' phone mode; the lists still
+      // scroll. Don't undo a scroll after it happens: on an iPhone that fights the finger and the page shakes.
+      addEventListener(
+        'wheel',
+        (event) => {
+          if (root.classList.contains('held') && !event.ctrlKey && !event.target.closest('.shelf')) event.preventDefault()
+        },
+        { passive: false },
+      )
     </script>
   </body>
 </html>

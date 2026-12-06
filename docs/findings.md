@@ -37,6 +37,9 @@ confusion, and non-obvious constraints.
 - Chrome on a Mac can't reach SF Mono by name unless the reader installed it, so code shows in Menlo there; Safari
   reaches it through `ui-monospace`. SF Pro is the system font, so `-apple-system` and `BlinkMacSystemFont` reach
   it in both.
+- On iPhone, `touch-action` on `body` doesn't reach an `overflow: auto` box: a drag on one that has nothing to
+  scroll moves the page. A held homepage gives such a list `touch-action: pinch-zoom` too. Never scroll a page
+  back from a `scroll` handler to hold it; on a real iPhone that fights the finger and the page shakes.
 - Harper's lint positions count Unicode characters, not JavaScript's UTF-16 units, so `post-review.mjs` maps them
   through `Array.from(text)`. A word added with `importWords` doesn't cover its possessive: `DOU` and `DOU's`
   both go in `posts/words.txt`. Harper's `UseTitleCase` rule is off, since headings here are in sentence case.
