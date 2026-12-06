@@ -18,6 +18,11 @@
     <meta property="og:image" content="https://zheckan.com/img/og.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <script>
+      // The corner starts on the intro (the script at the end of the page). Set before paint, so the lists
+      // never flash in below it.
+      document.documentElement.dataset.show = 'about'
+    </script>
+    <script>
       // One random background photo per visit. Put the file in img/bg/ and add it here with its
       // width divided by its height. The caption is optional and shows in the bottom corner,
       // e.g. { file: 'tatra.jpg', ratio: 1.78, caption: 'Tatra, 2026' }. The build makes the sizes
@@ -61,17 +66,19 @@
   <body>
     <main>
       <p class="nick">Zheckan</p>
-      <h1>Yevhenii Zhaivoronok</h1>
-      <p class="intro">Full-stack developer with a BSc in Computer Science (AI/ML) from the Polish-Japanese Academy of Information Technology.</p>
+      <h1 id="name">Yevhenii Zhaivoronok</h1>
+      <div class="about">
+        <p class="intro">Full-stack developer with a BSc in Computer Science (AI/ML) from the Polish-Japanese Academy of Information Technology.</p>
 
-      <nav class="links" aria-label="Links">
-        <a href="https://github.com/Zheckan">GitHub</a>
-        <a href="https://www.linkedin.com/in/yevhenii-zhaivoronok/">LinkedIn</a>
-        <a href="https://www.instagram.com/zheckan/">Instagram</a>
-      </nav>
+        <nav class="links" aria-label="Links">
+          <a href="https://github.com/Zheckan">GitHub</a>
+          <a href="https://www.linkedin.com/in/yevhenii-zhaivoronok/">LinkedIn</a>
+          <a href="https://www.instagram.com/zheckan/">Instagram</a>
+        </nav>
+      </div>
 
-      <section class="writing" aria-labelledby="writing">
-        <h2 id="writing">Writing</h2>
+      <section class="shelf" id="writing" aria-labelledby="writing-heading">
+        <h2 id="writing-heading">Writing</h2>
         <!-- The blog build replaces everything between these markers. -->
         <!-- posts:start -->
         <ul class="posts">
@@ -79,6 +86,83 @@
         </ul>
         <!-- posts:end -->
       </section>
+
+      <!-- Newest first. The year is when it started. Projects open in a new tab, so the photo stays where it was. -->
+      <section class="shelf" id="projects" aria-labelledby="projects-heading">
+        <h2 id="projects-heading">Projects</h2>
+        <ul class="posts">
+          <li>
+            <time>2026</time>
+            <span><a href="https://github.com/Zheckan/zheckan" target="_blank" rel="noopener">zheckan.com</a><small>This site: a photo, a markdown blog, and birds on the 404 page.</small></span>
+          </li>
+          <li>
+            <time>2026</time>
+            <span><a href="https://github.com/Zheckan/shvyd" target="_blank" rel="noopener">shvyd</a><small>Translates the text you select, in a small popup beside it, in any Chromium browser.</small></span>
+          </li>
+          <li>
+            <time>2026</time>
+            <span><a href="https://github.com/Zheckan/skellige" target="_blank" rel="noopener">skellige</a><small>Starts several Live Activities with one command, to see how they share the Dynamic Island.</small></span>
+          </li>
+          <li>
+            <time>2026</time>
+            <span><a href="https://github.com/Zheckan/zrub" target="_blank" rel="noopener">zrub</a><small>Installs engineering guides, prompts and templates into a project, or reads them on the fly.</small></span>
+          </li>
+          <li>
+            <time>2026</time>
+            <span><a href="https://github.com/Zheckan/iwillnotpayforleetcodepremium" target="_blank" rel="noopener">iwillnotpayforleetcodepremium</a><small>LeetCode practice on my own machine, with AI as a coach that doesn't give the answer away.</small></span>
+          </li>
+          <li>
+            <time>2026</time>
+            <span><a href="https://life-on-the-grid.vercel.app/" target="_blank" rel="noopener">life-calendar</a><small>A phone wallpaper with a dot for every day, updated daily.</small></span>
+          </li>
+        </ul>
+      </section>
+
+      <!-- Without JavaScript, the sections above simply follow the intro. -->
+      <nav class="index" aria-label="Writing and projects">
+        <button type="button" data-show="writing" aria-controls="writing">Writing <b></b></button>
+        <button type="button" data-show="projects" aria-controls="projects">Projects <b></b></button>
+      </nav>
     </main>
+    <script>
+      // One small corner, three things in it: the intro, the writing, the projects. Picking one swaps it in place,
+      // so the photo keeps the screen. Picking it again, tapping the name or pressing Escape brings the intro back.
+      const root = document.documentElement
+      const buttons = document.querySelectorAll('.index button')
+      for (const button of buttons) {
+        button.querySelector('b').textContent = document.querySelectorAll(`#${button.dataset.show} li`).length
+      }
+      const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)')
+      function mark() {
+        for (const button of buttons) button.setAttribute('aria-pressed', button.dataset.show === root.dataset.show)
+      }
+      // A list only as tall as it needs to be. One that has to scroll gets the full box, faded at both ends.
+      function fit() {
+        const shelf = document.getElementById(root.dataset.show)
+        if (!shelf) return
+        shelf.classList.remove('long')
+        shelf.classList.toggle('long', shelf.scrollHeight > shelf.clientHeight)
+      }
+      function show(what) {
+        if (what === root.dataset.show) return
+        const change = () => {
+          root.dataset.show = what
+          mark()
+          fit()
+        }
+        if (!document.startViewTransition || reduceMotion.matches) return change()
+        // The browser skips the animation if, say, the phone rotates halfway; the change itself still happens.
+        const run = document.startViewTransition(change)
+        run.ready.catch(() => {})
+        run.finished.catch(() => {})
+      }
+      mark()
+      for (const button of buttons) {
+        button.addEventListener('click', () => show(root.dataset.show === button.dataset.show ? 'about' : button.dataset.show))
+      }
+      document.getElementById('name').addEventListener('click', () => show('about'))
+      addEventListener('keydown', (event) => event.key === 'Escape' && show('about'))
+      addEventListener('resize', fit)
+    </script>
   </body>
 </html>

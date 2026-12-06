@@ -123,6 +123,19 @@ test('search engines get a sitemap of every published page, and robots.txt point
   assert.match(await read(root, 'robots.txt'), /Sitemap: https:\/\/example.com\/sitemap.xml/)
 })
 
+test('the homepage lists every post, newest first', async () => {
+  const posts = {}
+  for (let day = 1; day <= 8; day++) {
+    posts[`day-${day}`] = { 'index.md': `---\ntitle: Day ${day}\ndate: 2026-11-0${day}\n---\n\nText.\n` }
+  }
+  const root = await site(posts)
+  await build({ root })
+  const homepage = await read(root, 'index.html')
+  const titles = [...homepage.matchAll(/<a href="\/blog\/day-\d\/">(Day \d)<\/a>/g)].map(([, title]) => title)
+  assert.deepEqual(titles, ['Day 8', 'Day 7', 'Day 6', 'Day 5', 'Day 4', 'Day 3', 'Day 2', 'Day 1'])
+  assert.doesNotMatch(homepage, /Placeholder/)
+})
+
 test('the homepage asks only for photo sizes the build makes', async () => {
   const homepage = await readFile(new URL('index.html', import.meta.url), 'utf8')
   assert.ok(homepage.includes(`fit([${BACKGROUND_HEIGHTS.join(', ')}]`))

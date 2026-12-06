@@ -33,7 +33,6 @@ const DEFAULT_PREVIEW = '/img/og.jpg'
 const STATIC_FILES = ['index.html', '404.html', 'style.css', 'reader.js', 'photos.js', 'birds.js', 'favicon.svg', 'img']
 // Pretext lays text out around moved photos (photos.js). Its browser modules are served as they are.
 const PRETEXT = dirname(fileURLToPath(import.meta.resolve('@chenglou/pretext')))
-const HOMEPAGE_POSTS = 5
 const WORDS_PER_MINUTE = 220
 const LIST_MARKERS = /(<!-- posts:start -->)[\s\S]*?(<!-- posts:end -->)/
 
@@ -116,12 +115,11 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } =
   await mkdir(join(out, 'blog'), { recursive: true })
   await writeFile(join(out, 'blog', 'index.html'), blogIndex)
 
-  // The homepage keeps its hand-written placeholder until there is something to list.
+  // The homepage lists every post, in a box that scrolls in its corner. It keeps its hand-written placeholder
+  // until there is something to list.
   if (posts.length > 0) {
     const homepage = await readFile(join(out, 'index.html'), 'utf8')
-    let latest = list(posts.slice(0, HOMEPAGE_POSTS))
-    if (posts.length > HOMEPAGE_POSTS) latest += '\n<p class="more"><a href="/blog/">All writing</a></p>'
-    await writeFile(join(out, 'index.html'), homepage.replace(LIST_MARKERS, (_, start, end) => `${start}\n${latest}\n${end}`))
+    await writeFile(join(out, 'index.html'), homepage.replace(LIST_MARKERS, (_, start, end) => `${start}\n${list(posts)}\n${end}`))
   }
 
   await writeFile(join(out, 'rss.xml'), feed(posts, siteUrl))
