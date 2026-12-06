@@ -85,11 +85,11 @@ body {
 .has-photo body {
   justify-content: flex-end;
   background: #0c0a09;
-  /* A tight shadow keeps letter edges crisp on light areas, and a wide one darkens the area around them. */
+  /* A light shadow: a tight one keeps letter edges crisp on light areas, and a faint wide one lifts the text a
+     little. The gradients over the photo do most of the work. */
   text-shadow:
-    0 0 3px rgb(0 0 0 / 0.6),
-    0 1px 2px rgb(0 0 0 / 0.5),
-    0 2px 18px rgb(0 0 0 / 0.45);
+    0 1px 2px rgb(0 0 0 / 0.35),
+    0 0 14px rgb(0 0 0 / 0.25);
 }
 
 .has-photo body::before {
@@ -350,6 +350,12 @@ time {
 
 /* Swapping them is a view transition (index.html): the name and nickname glide to their new height, what was
    there sinks a little as it fades, and what comes in rises into place. Where the browser can't, it just swaps. */
+/* The page itself isn't captured: it stays live, with the photo under Safari's bars, which a snapshot of the
+   page would leave black for the length of the swap. */
+:root[data-show] {
+  view-transition-name: none;
+}
+
 [data-show] .nick {
   view-transition-name: nick;
 }
