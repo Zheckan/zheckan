@@ -21,9 +21,12 @@
 // screen by images.js, and the post's first photo becomes its link preview. A post with `draft: true` is left
 // out of the build. `pnpm preview` serves the site with drafts and rebuilds it on every refresh.
 //
-// Projects live in projects.json, newest first: { "year": 2026, "name": "zrub", "url": "https://…", "about": "One
-// line." }, where the year is when it started. They fill the homepage's corner and the /projects/ page, and open in
-// a new tab.
+// A project is projects/<slug>/index.md, written like a post: its title is the project's name, its date is when
+// it started (the lists show the year, newest first), its description is the one line about it, and `link:` is
+// where it lives, such as its GitHub repository. With text under the frontmatter it gets a page of its own at
+// /projects/<slug>/, with photos and side notes like a post; without, the lists link straight to `link:`, in a new
+// tab. `draft: true` keeps the page out of the build, but still lists the project. Projects fill the homepage's
+// corner and the /projects/ page.
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -65,7 +68,7 @@ export function parsePost(source, file) {
     .split(/^(```[\s\S]*?^```|~~~[\s\S]*?^~~~)/m)
     .map((part, index) => (index % 2 ? part : part.replace(/<!--[\s\S]*?-->/g, '')))
     .join('')
-  return { title: meta.title, date: meta.date, description: meta.description ?? '', draft: meta.draft === 'true', body }
+  return { title: meta.title, date: meta.date, description: meta.description ?? '', link: meta.link ?? '', draft: meta.draft === 'true', body }
 }
 
 export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } = {}) {
@@ -84,28 +87,18 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } =
     .filter((post) => drafts || !post.draft)
     .sort((a, b) => b.date.localeCompare(a.date))
 
+  const page = (section, entry, meta) => article({ root, out, siteUrl, template, section, entry, meta })
   for (const post of posts) {
-    const dir = join(out, 'blog', post.slug)
-    const url = `${siteUrl}/blog/${post.slug}/`
-    await cp(post.dir, dir, { recursive: true, filter: (path) => !path.endsWith('.md') })
+    await page('blog', post, `<time datetime="${post.date}">${longDate(post.date)}</time>`)
+  }
 
-    const photos = new Map()
-    for (const name of (await readdir(post.dir)).filter((file) => PHOTO.test(file))) {
-      photos.set(name, await postPhoto(root, join(post.dir, name), dir, name))
-    }
-    const first = [...post.body.matchAll(/!\[[^\]]*\]\(<?([^)\s>]+)/g)].map(([, href]) => decodeURI(href)).find((href) => photos.has(href))
-    if (first) await previewImage(root, join(post.dir, first), join(dir, 'preview.jpg'))
-
-    const html = fill(template, {
-      title: escape(post.title),
-      description: escape(post.description || post.title),
-      url,
-      type: 'article',
-      image: first ? `${url}preview.jpg` : siteUrl + DEFAULT_PREVIEW,
-      meta: `<p class="date"><time datetime="${post.date}">${longDate(post.date)}</time> · ${readingTime(post.body)}</p>`,
-      content: `<div class="prose">${markdown(photos).parse(post.body)}</div>`,
-    })
-    await writeFile(join(dir, 'index.html'), html)
+  // A project whose write-up is a draft is still listed; it just links out instead of to its page.
+  const projects = (await readPosts(join(root, 'projects')))
+    .map((project) => (project.draft && !drafts ? { ...project, body: '' } : project))
+    .sort((a, b) => b.date.localeCompare(a.date))
+  for (const project of projects.filter(hasPage)) {
+    const where = project.link ? ` · <a href="${escape(project.link)}">${escape(project.link.replace(/^https?:\/\//, ''))} ↗</a>` : ''
+    await page('projects', project, `<time datetime="${project.date}">${project.date.slice(0, 4)}</time>${where}`)
   }
 
   const blogIndex = fill(template, {
@@ -120,7 +113,6 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } =
   await mkdir(join(out, 'blog'), { recursive: true })
   await writeFile(join(out, 'blog', 'index.html'), blogIndex)
 
-  const projects = JSON.parse(await readFile(join(root, 'projects.json'), 'utf8').catch(() => '[]'))
   if (projects.length > 0) {
     await mkdir(join(out, 'projects'), { recursive: true })
     const projectsPage = fill(template, {
@@ -205,6 +197,7 @@ function sitemap(posts, projects, siteUrl) {
     { loc: `${siteUrl}/`, lastmod: posts[0]?.date },
     { loc: `${siteUrl}/blog/`, lastmod: posts[0]?.date },
     ...(projects.length > 0 ? [{ loc: `${siteUrl}/projects/` }] : []),
+    ...projects.filter(hasPage).map((project) => ({ loc: `${siteUrl}/projects/${project.slug}/` })),
     ...posts.map((post) => ({ loc: `${siteUrl}/blog/${post.slug}/`, lastmod: post.date })),
   ]
   const urls = pages.map(({ loc, lastmod }) => `  <url>\n    <loc>${loc}</loc>${lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : ''}\n  </url>`)
@@ -233,12 +226,44 @@ function list(posts, { descriptions = false } = {}) {
   return `<ul class="posts">\n${items.join('\n')}\n</ul>`
 }
 
+const hasPage = (project) => project.body.trim() !== ''
+
+// A project with a write-up links to its page; one without links straight out, in a new tab.
 function projectList(projects) {
-  const items = projects.map(
-    ({ year, name, url, about }) =>
-      `  <li><time>${year}</time><span><a href="${escape(url)}" target="_blank" rel="noopener">${escape(name)}</a><small>${escape(about)}</small></span></li>`,
-  )
+  const items = projects.map((project) => {
+    const name = escape(project.title)
+    const link = hasPage(project)
+      ? `<a href="/projects/${project.slug}/">${name}</a>`
+      : `<a href="${escape(project.link)}" target="_blank" rel="noopener">${name}</a>`
+    return `  <li><time>${project.date.slice(0, 4)}</time><span>${link}<small>${escape(project.description)}</small></span></li>`
+  })
   return `<ul class="posts projects">\n${items.join('\n')}\n</ul>`
+}
+
+// A post or project page: the markdown with its photos resized, side notes, and the first photo as the link
+// preview. `meta` is the line under the title, before the reading time.
+async function article({ root, out, siteUrl, template, section, entry, meta }) {
+  const dir = join(out, section, entry.slug)
+  const url = `${siteUrl}/${section}/${entry.slug}/`
+  await cp(entry.dir, dir, { recursive: true, filter: (path) => !path.endsWith('.md') })
+
+  const photos = new Map()
+  for (const name of (await readdir(entry.dir)).filter((file) => PHOTO.test(file))) {
+    photos.set(name, await postPhoto(root, join(entry.dir, name), dir, name))
+  }
+  const first = [...entry.body.matchAll(/!\[[^\]]*\]\(<?([^)\s>]+)/g)].map(([, href]) => decodeURI(href)).find((href) => photos.has(href))
+  if (first) await previewImage(root, join(entry.dir, first), join(dir, 'preview.jpg'))
+
+  const html = fill(template, {
+    title: escape(entry.title),
+    description: escape(entry.description || entry.title),
+    url,
+    type: 'article',
+    image: first ? `${url}preview.jpg` : siteUrl + DEFAULT_PREVIEW,
+    meta: `<p class="date">${meta} · ${readingTime(entry.body)}</p>`,
+    content: `<div class="prose">${markdown(photos).parse(entry.body)}</div>`,
+  })
+  await writeFile(join(dir, 'index.html'), html)
 }
 
 function feed(posts, siteUrl) {
