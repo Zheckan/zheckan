@@ -148,22 +148,38 @@ test('the writing page shows each description under its title, and the homepage 
   assert.doesNotMatch(await read(root, 'index.html'), /<small>/)
 })
 
-test('projects.json fills the homepage and the projects page, and they open in a new tab', async () => {
+test('a project with a write-up gets a page; one without links straight out, in a new tab', async () => {
   const root = await site({})
   await writeFile(join(root, 'index.html'), '<main>\n<!-- projects:start -->\n<ul></ul>\n<!-- projects:end -->\n</main>')
-  const projects = [
-    { year: 2026, name: 'zrub', url: 'https://github.com/Zheckan/zrub', about: 'Guides & prompts.' },
-    { year: 2025, name: 'shvyd', url: 'https://github.com/Zheckan/shvyd', about: 'Translates <selected> text.' },
-  ]
-  await writeFile(join(root, 'projects.json'), JSON.stringify(projects))
+  const project = (slug, frontmatter, body = '') => {
+    const dir = join(root, 'projects', slug)
+    return mkdir(dir, { recursive: true }).then(() => writeFile(join(dir, 'index.md'), `---\n${frontmatter}\n---\n${body}`))
+  }
+  await project('zrub', 'title: zrub\ndate: 2026-07-20\ndescription: Guides & prompts.\nlink: https://github.com/Zheckan/zrub', '\nWhy I built it.\n')
+  await project('shvyd', 'title: shvyd\ndate: 2026-10-02\ndescription: Translates <selected> text.\nlink: https://github.com/Zheckan/shvyd')
+  await project('draft', 'title: Half done\ndate: 2025-01-01\ndescription: Not yet.\nlink: https://example.com/\ndraft: true', '\nUnfinished.\n')
   await build({ root })
-  const row = /<time>2026<\/time><span><a href="https:\/\/github.com\/Zheckan\/zrub" target="_blank" rel="noopener">zrub<\/a><small>Guides &amp; prompts.<\/small>/
-  assert.match(await read(root, 'index.html'), row)
-  const page = await read(root, 'projects/index.html')
-  assert.match(page, row)
-  assert.match(page, /<h1>Projects<\/h1>/)
-  assert.match(page, /Translates &lt;selected&gt; text./)
-  assert.match(await read(root, 'sitemap.xml'), /<loc>https:\/\/zheckan.com\/projects\/<\/loc>/)
+
+  const list = await read(root, 'projects/index.html')
+  assert.match(list, /<h1>Projects<\/h1>/)
+  assert.deepEqual([...list.matchAll(/<time>(\d{4})<\/time>/g)].map(([, year]) => year), ['2026', '2026', '2025'])
+  assert.match(list, /<a href="\/projects\/zrub\/">zrub<\/a><small>Guides &amp; prompts.<\/small>/)
+  assert.match(list, /<a href="https:\/\/github.com\/Zheckan\/shvyd" target="_blank" rel="noopener">shvyd<span class="out" aria-hidden="true">↗<\/span><\/a><small>Translates &lt;selected&gt; text.<\/small>/)
+  assert.match(list, /<a href="https:\/\/example.com\/" target="_blank" rel="noopener">Half done<span class="out" aria-hidden="true">↗<\/span><\/a>/)
+  assert.match(await read(root, 'index.html'), /<a href="\/projects\/zrub\/">zrub<\/a>/)
+  assert.doesNotMatch(list, /zrub<span class="out"/)
+
+  const page = await read(root, 'projects/zrub/index.html')
+  assert.match(page, /<h1>zrub<\/h1>/)
+  assert.match(page, /<time datetime="2026-07-20">2026<\/time> · <a href="https:\/\/github.com\/Zheckan\/zrub">github.com\/Zheckan\/zrub ↗<\/a>/)
+  assert.match(page, /Why I built it./)
+  await assert.rejects(read(root, 'projects/shvyd/index.html'))
+  await assert.rejects(read(root, 'projects/draft/index.html'))
+
+  const sitemap = await read(root, 'sitemap.xml')
+  assert.match(sitemap, /<loc>https:\/\/zheckan.com\/projects\/<\/loc>/)
+  assert.match(sitemap, /<loc>https:\/\/zheckan.com\/projects\/zrub\/<\/loc>/)
+  assert.doesNotMatch(sitemap, /projects\/shvyd/)
 })
 
 test('the homepage asks only for photo sizes the build makes', async () => {
@@ -222,10 +238,25 @@ test('the homepage and the blog index list posts newest first', async () => {
   assert.match(homepage, /<!-- posts:start -->/)
 })
 
-test('with nothing published the homepage keeps its placeholder', async () => {
-  const root = await site({})
-  await build({ root })
-  assert.match(await read(root, 'index.html'), /Placeholder/)
+test('a soon post is listed first as Soon, without a page until the preview asks for one', async () => {
+  const root = await site({
+    out: { 'index.md': '---\ntitle: Out\ndate: 2026-11-20\n---\n' },
+    coming: { 'index.md': '---\ntitle: Coming\ndate: 2026-01-01\nsoon: true\n---\n\nHalf written.' },
+  })
+  await build({ root, siteUrl: 'https://example.com' })
+
+  for (const path of ['index.html', 'blog/index.html']) {
+    const html = await read(root, path)
+    assert.match(html, /<li><time>Soon<\/time><span>Coming<\/span><\/li>/, path)
+    assert.ok(html.indexOf('Coming') < html.indexOf('Out'), path)
+  }
+  await assert.rejects(read(root, 'blog/coming/index.html'))
+  assert.doesNotMatch(await read(root, 'rss.xml'), /Coming/)
+  assert.doesNotMatch(await read(root, 'sitemap.xml'), /coming/)
+
+  await build({ root, drafts: true })
+  assert.match(await read(root, 'index.html'), /<time>Soon<\/time><a href="\/blog\/coming\/">Coming<\/a>/)
+  assert.match(await read(root, 'blog/coming/index.html'), /Half written/)
 })
 
 test('the feed links each post by its full address', async () => {

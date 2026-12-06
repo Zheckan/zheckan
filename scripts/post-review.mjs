@@ -133,6 +133,7 @@ export function checks(source, post, { template = '', exists = () => true } = {}
   const at = (index, message) => found.push({ line: lineAt(text, index), message })
 
   if (post.draft) found.push({ message: 'Still marked `draft: true`, so the build leaves it out.' })
+  if (post.soon) found.push({ message: 'Marked `soon: true`, so it is listed as Soon but its page is not published.' })
   if (!post.description) found.push({ message: 'No description, for search results and link previews.' })
 
   // A line of the template's own text that is still in the post.

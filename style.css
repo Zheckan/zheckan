@@ -247,6 +247,14 @@ time {
   min-width: 2.75rem;
 }
 
+/* ↗ after a project that opens another site, such as its GitHub repository. Not underlined with its name. */
+.posts .out {
+  display: inline-block;
+  margin-left: 0.25em;
+  color: var(--muted);
+  font-size: 0.85em;
+}
+
 .posts small {
   display: block;
   margin-top: 0.15rem;

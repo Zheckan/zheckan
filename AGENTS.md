@@ -3,7 +3,7 @@
 
 Yevhenii Zhaivoronok's personal site at https://zheckan.com: a homepage with a random grayscale photo, and a
 blog. Plain HTML, CSS and browser JavaScript with no framework and no bundler. `build.js` turns markdown posts
-into pages in `dist/`, and Cloudflare Pages publishes `main`.
+into pages in `dist/`, and a Cloudflare Worker (Workers Builds, `wrangler.jsonc`) publishes `main`.
 
 The owner reads mostly on a phone. Reader features are hidden, useful interactions a reader stumbles on
 (pinch to resize, tap the skylark for the outline, side notes in the margin), never gimmicks or big buttons.
@@ -14,7 +14,8 @@ The logo is the skylark in `img/logo.svg`.
 - `posts/<slug>/index.md` is a post, with its photos beside it. `pnpm new "Title"` makes one from
   `posts/template.md` as a draft. `build.js`'s header documents the frontmatter and markdown extras:
   `((side notes))` and `<!-- notes to self -->`.
-- `projects.json` lists the projects, newest first; the build fills the homepage corner and `/projects/` from it.
+- `projects/<slug>/index.md` is a project, written like a post (`build.js`'s header has the fields). With text
+  under its frontmatter it gets a page at `/projects/<slug>/`; without, the lists link straight to its `link:`.
 - `template.html` wraps every post and the blog index. Its inline head script applies saved reading settings
   before paint, so they live in `localStorage` under `reading` as CSS variables and `data-` attributes.
 - `reader.js` holds every reading interaction; the comment at its top lists them. `photos.js` lets readers
@@ -24,7 +25,10 @@ The logo is the skylark in `img/logo.svg`.
 - The site address lives in `SITE_URL` in `build.js` and in `index.html`'s link preview tags.
 - The owner's email address stays off the site and out of requests to outside services.
 - Work goes in stacked PRs, managed with `gh stack` (`gh stack add <branch>` for the next layer, `gh stack submit`
-  to push and open its PR in the GitHub stack). The owner merges them bottom-up when they ask.
+  to push and open its PR in the GitHub stack). Only a bigger change gets a new PR; small follow-ups and fixes go
+  on the branch being worked on. The owner merges them bottom-up when they ask.
+- Commit messages follow Conventional Commits (`feat: …`, `fix: …`, `docs: …`, `chore: …`), with a body that says
+  why when it isn't obvious.
 - New dependencies are pinned exactly, to a release at least two weeks old.
 
 ## Development and verification

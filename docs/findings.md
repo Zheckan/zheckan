@@ -17,7 +17,7 @@ confusion, and non-obvious constraints.
 
 ## FINDINGS
 
-- Cloudflare Pages builds with Node 22 unless `.node-version` says otherwise, and `import.meta.main` is
+- Cloudflare builds with Node 22 unless `.node-version` says otherwise, and `import.meta.main` is
   missing on older Node 22 releases. `build.js` checks `process.argv[1]` instead, so `pnpm build` never quietly
   builds nothing.
 - `document.startViewTransition` rejects its `ready` and `finished` promises when the viewport changes mid-way,
@@ -26,8 +26,9 @@ confusion, and non-obvious constraints.
   Adding it in `pointerdown` is too late, and the page scrolls anyway (`photos.js`).
 - An `<img>` with `srcset` reports `naturalWidth` in CSS pixels at the density it picked, not the file's width.
 - sharp's prebuilt binaries can't decode HEIC. Post photos must be JPEG, PNG or WebP.
-- `main-protection` doesn't yet require the `Tests` and `Build` checks. Add them once the stacked PRs #1–#7 are
-  merged; requiring them earlier blocks merging PRs that predate the workflow.
+- The site is a Cloudflare Worker with static assets, not a Pages project. Without `wrangler.jsonc`,
+  `wrangler deploy` stops with "Missing entry-point" and the Workers Builds check fails. The Worker's name in the
+  dashboard must match `name` there.
 - `text-box: trim-both cap alphabetic` trims a side-note number to its cap height, yet Chrome and Safari still
   draw the digit about 0.7px low in an 11px mono font. `.aside-mark` makes up for it with less padding on top,
   measured from 10x screenshots. Re-measure if its font or size changes.
