@@ -238,10 +238,25 @@ test('the homepage and the blog index list posts newest first', async () => {
   assert.match(homepage, /<!-- posts:start -->/)
 })
 
-test('with nothing published the homepage keeps its placeholder', async () => {
-  const root = await site({})
-  await build({ root })
-  assert.match(await read(root, 'index.html'), /Placeholder/)
+test('a soon post is listed first as Soon, without a page until the preview asks for one', async () => {
+  const root = await site({
+    out: { 'index.md': '---\ntitle: Out\ndate: 2026-11-20\n---\n' },
+    coming: { 'index.md': '---\ntitle: Coming\ndate: 2026-01-01\nsoon: true\n---\n\nHalf written.' },
+  })
+  await build({ root, siteUrl: 'https://example.com' })
+
+  for (const path of ['index.html', 'blog/index.html']) {
+    const html = await read(root, path)
+    assert.match(html, /<li><time>Soon<\/time><span>Coming<\/span><\/li>/, path)
+    assert.ok(html.indexOf('Coming') < html.indexOf('Out'), path)
+  }
+  await assert.rejects(read(root, 'blog/coming/index.html'))
+  assert.doesNotMatch(await read(root, 'rss.xml'), /Coming/)
+  assert.doesNotMatch(await read(root, 'sitemap.xml'), /coming/)
+
+  await build({ root, drafts: true })
+  assert.match(await read(root, 'index.html'), /<time>Soon<\/time><a href="\/blog\/coming\/">Coming<\/a>/)
+  assert.match(await read(root, 'blog/coming/index.html'), /Half written/)
 })
 
 test('the feed links each post by its full address', async () => {

@@ -81,9 +81,7 @@
         <h2 id="writing-heading">Writing</h2>
         <!-- The blog build replaces everything between these markers. -->
         <!-- posts:start -->
-        <ul class="posts">
-          <li><time>Soon</time><span>WAWTech 2026</span></li>
-        </ul>
+        <ul class="posts"></ul>
         <!-- posts:end -->
       </section>
 
@@ -112,7 +110,10 @@
       const showAll = document.querySelector('.show-all')
       for (const button of buttons) {
         const count = button.querySelector('b')
-        if (count) count.textContent = document.querySelectorAll(`#${button.dataset.show} li`).length
+        if (!count) continue
+        count.textContent = document.querySelectorAll(`#${button.dataset.show} li`).length
+        // Nothing to list yet: no tab for it.
+        button.hidden = count.textContent === '0'
       }
       const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)')
       function mark() {

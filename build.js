@@ -19,7 +19,9 @@
 //
 // Images and other files go in the same folder as the post. Photos (JPEG, PNG or WebP) are resized for each
 // screen by images.js, and the post's first photo becomes its link preview. A post with `draft: true` is left
-// out of the build. `pnpm preview` serves the site with drafts and rebuilds it on every refresh.
+// out of the build. One with `soon: true` is announced instead: listed first, as "Soon" and without a link, while
+// its page stays unpublished. `pnpm preview` serves the site with drafts, and soon posts' pages, and rebuilds it
+// on every refresh.
 //
 // A project is projects/<slug>/index.md, written like a post: its title is the project's name, its date is when
 // it started (the lists show the year, newest first), its description is the one line about it, and `link:` is
@@ -68,7 +70,7 @@ export function parsePost(source, file) {
     .split(/^(```[\s\S]*?^```|~~~[\s\S]*?^~~~)/m)
     .map((part, index) => (index % 2 ? part : part.replace(/<!--[\s\S]*?-->/g, '')))
     .join('')
-  return { title: meta.title, date: meta.date, description: meta.description ?? '', link: meta.link ?? '', draft: meta.draft === 'true', body }
+  return { title: meta.title, date: meta.date, description: meta.description ?? '', link: meta.link ?? '', draft: meta.draft === 'true', soon: meta.soon === 'true', body }
 }
 
 export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } = {}) {
@@ -83,12 +85,15 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } =
   }
 
   const template = await readFile(join(root, 'template.html'), 'utf8')
+  // Soon posts come first; the preview builds their pages too, so they can be read while they're written.
   const posts = (await readPosts(join(root, 'posts')))
     .filter((post) => drafts || !post.draft)
-    .sort((a, b) => b.date.localeCompare(a.date))
+    .map((post) => ({ ...post, published: drafts || !post.soon }))
+    .sort((a, b) => b.soon - a.soon || b.date.localeCompare(a.date))
+  const live = posts.filter((post) => !post.soon)
 
   const page = (section, entry, meta) => article({ root, out, siteUrl, template, section, entry, meta })
-  for (const post of posts) {
+  for (const post of posts.filter((post) => post.published)) {
     await page('blog', post, `<time datetime="${post.date}">${longDate(post.date)}</time>`)
   }
 
@@ -127,15 +132,14 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } =
     await writeFile(join(out, 'projects', 'index.html'), projectsPage)
   }
 
-  // The homepage lists every post and project, in a box that scrolls in its corner. It keeps its hand-written
-  // placeholder for posts until there is something to list.
+  // The homepage lists every post and project, in a box that scrolls in its corner.
   let homepage = await readFile(join(out, 'index.html'), 'utf8')
-  if (posts.length > 0) homepage = homepage.replace(LIST_MARKERS, (_, start, end) => `${start}\n${list(posts)}\n${end}`)
+  homepage = homepage.replace(LIST_MARKERS, (_, start, end) => `${start}\n${list(posts)}\n${end}`)
   homepage = homepage.replace(PROJECT_MARKERS, (_, start, end) => `${start}\n${projectList(projects)}\n${end}`)
   await writeFile(join(out, 'index.html'), homepage)
 
-  await writeFile(join(out, 'rss.xml'), feed(posts, siteUrl))
-  await writeFile(join(out, 'sitemap.xml'), sitemap(posts, projects, siteUrl))
+  await writeFile(join(out, 'rss.xml'), feed(live, siteUrl))
+  await writeFile(join(out, 'sitemap.xml'), sitemap(live, projects, siteUrl))
   await writeFile(join(out, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`)
   return posts
 }
@@ -217,11 +221,14 @@ async function readPosts(dir) {
 }
 
 // The writing page also shows each post's description under its title, as the projects page does.
+// A soon post says "Soon" for its date, and its title links nowhere until its page is published.
 function list(posts, { descriptions = false } = {}) {
   const items = posts.map((post) => {
-    const link = `<a href="/blog/${post.slug}/">${escape(post.title)}</a>`
+    const title = escape(post.title)
+    const link = post.published === false ? `<span>${title}</span>` : `<a href="/blog/${post.slug}/">${title}</a>`
     const about = descriptions && post.description ? `<span>${link}<small>${escape(post.description)}</small></span>` : link
-    return `  <li><time datetime="${post.date}">${post.date}</time>${about}</li>`
+    const when = post.soon ? '<time>Soon</time>' : `<time datetime="${post.date}">${post.date}</time>`
+    return `  <li>${when}${about}</li>`
   })
   return `<ul class="posts">\n${items.join('\n')}\n</ul>`
 }
