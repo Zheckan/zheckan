@@ -136,6 +136,18 @@ test('the homepage lists every post, newest first', async () => {
   assert.doesNotMatch(homepage, /Placeholder/)
 })
 
+test('the writing page shows each description under its title, and the homepage only the titles', async () => {
+  const root = await site({
+    described: { 'index.md': '---\ntitle: Described\ndate: 2026-11-02\ndescription: One line & more.\n---\n\nText.\n' },
+    plain: { 'index.md': '---\ntitle: Plain\ndate: 2026-11-01\n---\n\nText.\n' },
+  })
+  await build({ root })
+  const page = await read(root, 'blog/index.html')
+  assert.match(page, /<span><a href="\/blog\/described\/">Described<\/a><small>One line &amp; more.<\/small><\/span>/)
+  assert.match(page, /<\/time><a href="\/blog\/plain\/">Plain<\/a><\/li>/)
+  assert.doesNotMatch(await read(root, 'index.html'), /<small>/)
+})
+
 test('projects.json fills the homepage and the projects page, and they open in a new tab', async () => {
   const root = await site({})
   await writeFile(join(root, 'index.html'), '<main>\n<!-- projects:start -->\n<ul></ul>\n<!-- projects:end -->\n</main>')
