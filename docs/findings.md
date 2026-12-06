@@ -64,3 +64,6 @@ confusion, and non-obvious constraints.
   A programmatic scroll leaves Safari's toolbar full size. The bars' solid colour otherwise comes from the
   `background-color` of a fixed element on top at that edge, at least a few pixels tall. Checked in the iOS
   27.2 simulator.
+- A view transition that captures the whole page (the default `root` name) leaves the area under Safari's bars
+  black on iPhone while it runs, since its snapshot covers only the screen between the bars. The homepage sets
+  `view-transition-name: none` on the root, so the page stays live and only the named parts animate.
