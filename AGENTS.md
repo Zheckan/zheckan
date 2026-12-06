@@ -14,6 +14,7 @@ The logo is the skylark in `img/logo.svg`.
 - `posts/<slug>/index.md` is a post, with its photos beside it. `pnpm new "Title"` makes one from
   `posts/template.md` as a draft. `build.js`'s header documents the frontmatter and markdown extras:
   `((side notes))` and `<!-- notes to self -->`.
+- `projects.json` lists the projects, newest first; the build fills the homepage corner and `/projects/` from it.
 - `template.html` wraps every post and the blog index. Its inline head script applies saved reading settings
   before paint, so they live in `localStorage` under `reading` as CSS variables and `data-` attributes.
 - `reader.js` holds every reading interaction; the comment at its top lists them. `photos.js` lets readers

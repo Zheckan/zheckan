@@ -1,0 +1,38 @@
+[
+  {
+    "year": 2026,
+    "name": "zheckan.com",
+    "url": "https://github.com/Zheckan/zheckan",
+    "about": "This site: a photo, a markdown blog, and birds on the 404 page."
+  },
+  {
+    "year": 2026,
+    "name": "shvyd",
+    "url": "https://github.com/Zheckan/shvyd",
+    "about": "Translates the text you select, in a small popup beside it, in any Chromium browser."
+  },
+  {
+    "year": 2026,
+    "name": "skellige",
+    "url": "https://github.com/Zheckan/skellige",
+    "about": "Starts several Live Activities with one command, to see how they share the Dynamic Island."
+  },
+  {
+    "year": 2026,
+    "name": "zrub",
+    "url": "https://github.com/Zheckan/zrub",
+    "about": "Installs engineering guides, prompts and templates into a project, or reads them on the fly."
+  },
+  {
+    "year": 2026,
+    "name": "iwillnotpayforleetcodepremium",
+    "url": "https://github.com/Zheckan/iwillnotpayforleetcodepremium",
+    "about": "LeetCode practice on my own machine, with AI as a coach that doesn't give the answer away."
+  },
+  {
+    "year": 2026,
+    "name": "life-calendar",
+    "url": "https://life-on-the-grid.vercel.app/",
+    "about": "A phone wallpaper with a dot for every day, updated daily."
+  }
+]

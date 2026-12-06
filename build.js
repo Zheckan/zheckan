@@ -20,6 +20,10 @@
 // Images and other files go in the same folder as the post. Photos (JPEG, PNG or WebP) are resized for each
 // screen by images.js, and the post's first photo becomes its link preview. A post with `draft: true` is left
 // out of the build. `pnpm preview` serves the site with drafts and rebuilds it on every refresh.
+//
+// Projects live in projects.json, newest first: { "year": 2026, "name": "zrub", "url": "https://…", "about": "One
+// line." }, where the year is when it started. They fill the homepage's corner and the /projects/ page, and open in
+// a new tab.
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -35,6 +39,7 @@ const STATIC_FILES = ['index.html', '404.html', 'style.css', 'reader.js', 'photo
 const PRETEXT = dirname(fileURLToPath(import.meta.resolve('@chenglou/pretext')))
 const WORDS_PER_MINUTE = 220
 const LIST_MARKERS = /(<!-- posts:start -->)[\s\S]*?(<!-- posts:end -->)/
+const PROJECT_MARKERS = /(<!-- projects:start -->)[\s\S]*?(<!-- projects:end -->)/
 
 export function parsePost(source, file) {
   const match = source.replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/)
@@ -115,15 +120,30 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } =
   await mkdir(join(out, 'blog'), { recursive: true })
   await writeFile(join(out, 'blog', 'index.html'), blogIndex)
 
-  // The homepage lists every post, in a box that scrolls in its corner. It keeps its hand-written placeholder
-  // until there is something to list.
-  if (posts.length > 0) {
-    const homepage = await readFile(join(out, 'index.html'), 'utf8')
-    await writeFile(join(out, 'index.html'), homepage.replace(LIST_MARKERS, (_, start, end) => `${start}\n${list(posts)}\n${end}`))
+  const projects = JSON.parse(await readFile(join(root, 'projects.json'), 'utf8').catch(() => '[]'))
+  if (projects.length > 0) {
+    await mkdir(join(out, 'projects'), { recursive: true })
+    const projectsPage = fill(template, {
+      title: 'Projects',
+      description: 'Projects by Yevhenii Zhaivoronok.',
+      url: `${siteUrl}/projects/`,
+      type: 'website',
+      image: siteUrl + DEFAULT_PREVIEW,
+      meta: '',
+      content: projectList(projects),
+    })
+    await writeFile(join(out, 'projects', 'index.html'), projectsPage)
   }
 
+  // The homepage lists every post and project, in a box that scrolls in its corner. It keeps its hand-written
+  // placeholder for posts until there is something to list.
+  let homepage = await readFile(join(out, 'index.html'), 'utf8')
+  if (posts.length > 0) homepage = homepage.replace(LIST_MARKERS, (_, start, end) => `${start}\n${list(posts)}\n${end}`)
+  homepage = homepage.replace(PROJECT_MARKERS, (_, start, end) => `${start}\n${projectList(projects)}\n${end}`)
+  await writeFile(join(out, 'index.html'), homepage)
+
   await writeFile(join(out, 'rss.xml'), feed(posts, siteUrl))
-  await writeFile(join(out, 'sitemap.xml'), sitemap(posts, siteUrl))
+  await writeFile(join(out, 'sitemap.xml'), sitemap(posts, projects, siteUrl))
   await writeFile(join(out, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`)
   return posts
 }
@@ -180,10 +200,11 @@ function closingBrackets(src) {
   return -1
 }
 
-function sitemap(posts, siteUrl) {
+function sitemap(posts, projects, siteUrl) {
   const pages = [
     { loc: `${siteUrl}/`, lastmod: posts[0]?.date },
     { loc: `${siteUrl}/blog/`, lastmod: posts[0]?.date },
+    ...(projects.length > 0 ? [{ loc: `${siteUrl}/projects/` }] : []),
     ...posts.map((post) => ({ loc: `${siteUrl}/blog/${post.slug}/`, lastmod: post.date })),
   ]
   const urls = pages.map(({ loc, lastmod }) => `  <url>\n    <loc>${loc}</loc>${lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : ''}\n  </url>`)
@@ -207,6 +228,14 @@ function list(posts) {
     (post) => `  <li><time datetime="${post.date}">${post.date}</time><a href="/blog/${post.slug}/">${escape(post.title)}</a></li>`,
   )
   return `<ul class="posts">\n${items.join('\n')}\n</ul>`
+}
+
+function projectList(projects) {
+  const items = projects.map(
+    ({ year, name, url, about }) =>
+      `  <li><time>${year}</time><span><a href="${escape(url)}" target="_blank" rel="noopener">${escape(name)}</a><small>${escape(about)}</small></span></li>`,
+  )
+  return `<ul class="posts projects">\n${items.join('\n')}\n</ul>`
 }
 
 function feed(posts, siteUrl) {
