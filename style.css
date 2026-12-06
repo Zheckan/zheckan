@@ -635,6 +635,93 @@ time {
   translate: calc(-100% - 30px);
 }
 
+/* Side notes, written in double brackets. A small number in the text; tapped, the note opens under its line, set
+   off by a rule. With room beside the column (data-notes is left or right, set by reader.js), every note floats
+   into the margin beside its line, and pointing at either the number or the note lights up both. */
+.aside-mark {
+  margin: 0 0.15em;
+  padding: 0.2em 0.45em;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font: 600 0.62em/1 var(--mono);
+  vertical-align: 0.35em;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background-color 0.15s;
+}
+
+.aside-mark:hover,
+.aside-mark[aria-expanded='true'],
+.aside.lit .aside-mark {
+  border-color: var(--muted);
+  color: var(--fg);
+}
+
+.aside-note {
+  display: none;
+  color: var(--muted);
+  font-size: 0.86em;
+  line-height: 1.55;
+  transition: color 0.15s;
+}
+
+/* A float as wide as the column can't fit beside the words, so it drops below the line it's in: the line ends
+   as written, and the note opens between it and the next one. */
+.aside-note.open {
+  display: block;
+  float: left;
+  clear: left;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0.5em 0 0.65em;
+  padding: 0.1em 0 0.1em 0.9em;
+  border-left: 2px solid var(--line);
+  animation: note-open 0.25s ease-out;
+}
+
+/* The number is for the margin, where the note sits away from its mark. */
+.aside-number {
+  display: none;
+  margin-right: 0.5em;
+  font: 600 0.8em var(--mono);
+}
+
+:root:is([data-notes='left'], [data-notes='right']) .aside-note {
+  display: block;
+  position: relative;
+  width: var(--note-width);
+  font-size: 0.78em;
+}
+
+:root:is([data-notes='left'], [data-notes='right']) .aside-number {
+  display: inline;
+}
+
+:root[data-notes='right'] .aside-note {
+  float: right;
+  clear: right;
+  margin-right: calc(-1 * (var(--note-width) + 40px));
+}
+
+:root[data-notes='left'] .aside-note {
+  float: left;
+  clear: left;
+  margin-left: calc(-1 * (var(--note-width) + 40px));
+  text-align: right;
+}
+
+.aside.lit .aside-note {
+  color: var(--fg);
+}
+
+@keyframes note-open {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
 /* The edges on both sides of the text: a hairline and a grip that follow you down the page. Drag one to set
    the width. */
 .edge {

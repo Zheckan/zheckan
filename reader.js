@@ -11,8 +11,8 @@
 //
 // Further down are things a reader finds by accident: shrinking the text past its smallest size, or tapping
 // the skylark, folds the post into its outline; a skylark on a wire at the top shows how far along the reader
-// is and how many minutes are left; the post reopens where the reader stopped; and a double-click on a
-// paragraph dims the rest. photos.js lets a reader move the photos.
+// is and how many minutes are left; the post reopens where the reader stopped; a double-click on a paragraph
+// dims the rest; and side notes move into the margin when there's room. photos.js lets a reader move photos.
 const root = document.documentElement
 const column = document.querySelector('.column')
 const prose = document.querySelector('.prose')
@@ -40,6 +40,7 @@ function set(changes) {
     else root.setAttribute(key, value)
   }
   for (const input of form.querySelectorAll('input')) input.checked = String(settings[input.name]) === input.value
+  placeNotes()
 
   const stored = {}
   for (const [key, value] of Object.entries(settings)) {
@@ -494,14 +495,14 @@ function focusOn(block, { scroll = true } = {}) {
 const blockAt = (target) => target.closest?.('.prose > *')
 prose?.addEventListener('dblclick', (event) => {
   const block = blockAt(event.target)
-  if (outline.open || !block || event.target.closest('a, img')) return
+  if (outline.open || !block || event.target.closest('a, img, .aside')) return
   getSelection()?.removeAllRanges()
   focusOn(focused === block ? null : block, { scroll: false })
   if (focused) say('Focus. J and K move it, Esc ends it', 2500)
 })
 prose?.addEventListener('click', (event) => {
   const block = focused && blockAt(event.target)
-  if (block && block !== focused && !event.target.closest('a')) focusOn(block, { scroll: false })
+  if (block && block !== focused && !event.target.closest('a, .aside')) focusOn(block, { scroll: false })
 })
 
 let focusTimer
@@ -533,6 +534,45 @@ addEventListener('keydown', (event) => {
   const next = visible[visible.indexOf(focused) + step]
   if (next) focusOn(next)
 })
+
+// Side notes: what the writer put in double brackets. Where there's room beside the text, every note sits in
+// the margin next to its line, and its number lights up with it. Otherwise a note is a small number in the
+// text, and tapping it opens the note under the line it's in.
+const NOTE_GAP = 40 // between the text and a margin note, clear of the edge's grip
+const NOTE_WIDTH = [176, 288] // a margin narrower than the first leaves the notes in the text
+
+function placeNotes() {
+  if (!prose?.querySelector('.aside')) return
+  const { left, width: room } = page()
+  const rect = column.getBoundingClientRect()
+  const right = left + room - rect.right - NOTE_GAP
+  const leftSide = rect.left - left - NOTE_GAP
+  const space = Math.max(right, leftSide)
+  const side = space < NOTE_WIDTH[0] ? 'inline' : right >= leftSide ? 'right' : 'left'
+  root.dataset.notes = side
+  if (side !== 'inline') root.style.setProperty('--note-width', `${Math.min(space, NOTE_WIDTH[1])}px`)
+}
+
+prose?.addEventListener('click', (event) => {
+  const mark = event.target.closest('.aside-mark')
+  if (!mark) return
+  const note = mark.nextElementSibling
+  if (root.dataset.notes !== 'inline') {
+    // The note is already beside the line; point at it.
+    if (!reduceMotion) note.animate([{ color: 'var(--fg)' }, {}], { duration: 900, easing: 'ease-out' })
+    return
+  }
+  const open = mark.getAttribute('aria-expanded') !== 'true'
+  mark.setAttribute('aria-expanded', open)
+  note.classList.toggle('open', open)
+})
+
+// Pointing at a number or its note in the margin lights up the other.
+for (const aside of prose?.querySelectorAll('.aside') ?? []) {
+  aside.addEventListener('pointerover', () => aside.classList.add('lit'))
+  aside.addEventListener('pointerout', () => aside.classList.remove('lit'))
+}
+addEventListener('resize', placeNotes)
 
 // The Aa panel, for keyboards and for the font.
 form.addEventListener('change', ({ target }) => {

@@ -12,6 +12,11 @@
 //
 //   The text, in markdown. ![The main stage](stage.jpg)
 //
+//   The keynote ((I nearly missed it: the tram broke down at Rondo ONZ)) was the best talk of the day.
+//
+// <!-- HTML comments --> are notes to self and are left out. Text in double brackets is a side note: background the reader can skip. It shows as a small number to tap
+// on a phone, and in the margin beside its line on a wide screen (reader.js).
+//
 // Images and other files go in the same folder as the post. Photos (JPEG, PNG or WebP) are resized for each
 // screen by images.js, and the post's first photo becomes its link preview. A post with `draft: true` is left
 // out of the build. `pnpm preview` serves the site with drafts and rebuilds it on every refresh.
@@ -50,7 +55,13 @@ export function parsePost(source, file) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(meta.date ?? '')) {
     throw new Error(`${file}: the frontmatter needs a date written as YYYY-MM-DD`)
   }
-  return { title: meta.title, date: meta.date, description: meta.description ?? '', draft: meta.draft === 'true', body: match[2] }
+  // HTML comments are notes to self: they never reach the page, the feed or the reading time. Fenced code is
+  // left as written, since a comment there is part of the example.
+  const body = match[2]
+    .split(/^(```[\s\S]*?^```|~~~[\s\S]*?^~~~)/m)
+    .map((part, index) => (index % 2 ? part : part.replace(/<!--[\s\S]*?-->/g, '')))
+    .join('')
+  return { title: meta.title, date: meta.date, description: meta.description ?? '', draft: meta.draft === 'true', body }
 }
 
 export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } = {}) {
@@ -119,9 +130,30 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } =
   return posts
 }
 
-// Markdown with the post's photos drawn at the size each screen needs. Other images render as written.
+// Markdown with the post's photos drawn at the size each screen needs, and side notes. Other images render as written.
 function markdown(photos) {
+  let notes = 0
   return new Marked({
+    extensions: [
+      {
+        name: 'aside',
+        level: 'inline',
+        start: (src) => src.indexOf('(('),
+        tokenizer(src) {
+          const end = closingBrackets(src)
+          if (end === -1) return
+          const text = src.slice(2, end).trim()
+          if (text) return { type: 'aside', raw: src.slice(0, end + 2), tokens: this.lexer.inlineTokens(text) }
+        },
+        renderer(token) {
+          const n = ++notes
+          return (
+            `<span class="aside"><button class="aside-mark" type="button" aria-expanded="false" aria-controls="note-${n}" aria-label="Side note ${n}">${n}</button>` +
+            `<span class="aside-note" id="note-${n}" role="note"><span class="aside-number">${n}</span>${this.parser.parseInline(token.tokens)}</span></span>`
+          )
+        },
+      },
+    ],
     renderer: {
       image({ href, title, text }) {
         const photo = photos.get(decodeURI(href))
@@ -135,6 +167,19 @@ function markdown(photos) {
       },
     },
   })
+}
+
+// Where the "))" that closes a side note starting at "((" is, or -1. Brackets inside the note may nest, so
+// "((one (two) three))" is one note, and "((a) b)" is not a note at all.
+function closingBrackets(src) {
+  if (!src.startsWith('((')) return -1
+  let depth = 0
+  for (let i = 0; i < src.length; i++) {
+    if (src[i] === '\\') i++
+    else if (src[i] === '(') depth++
+    else if (src[i] === ')' && --depth === 1) return src[i + 1] === ')' ? i : -1
+  }
+  return -1
 }
 
 function sitemap(posts, siteUrl) {

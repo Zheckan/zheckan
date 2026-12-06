@@ -216,3 +216,43 @@ test('reading time rounds to whole minutes and is never zero', () => {
   assert.equal(readingMinutes(''), 1)
   assert.equal(readingMinutes('word '.repeat(1100)), 5)
 })
+
+const prose = async (markdown) => {
+  const root = await site({ post: { 'index.md': `---\ntitle: Post\ndate: 2026-11-20\n---\n\n${markdown}\n` } })
+  await build({ root })
+  const page = await read(root, 'blog/post/index.html')
+  return page.slice(page.indexOf('<div class="prose">'))
+}
+
+test('text in double brackets becomes a numbered side note, with its markdown', async () => {
+  const html = await prose('The talk ((I nearly missed it, the **tram** broke down)) was the best one. Later ((see [the slides](s.pdf))).')
+  assert.match(
+    html,
+    /The talk <span class="aside"><button class="aside-mark" type="button" aria-expanded="false" aria-controls="note-1" aria-label="Side note 1">1<\/button><span class="aside-note" id="note-1" role="note"><span class="aside-number">1<\/span>I nearly missed it, the <strong>tram<\/strong> broke down<\/span><\/span> was the best one\./,
+  )
+  assert.match(html, /aria-label="Side note 2">2<\/button><span class="aside-note" id="note-2" role="note"><span class="aside-number">2<\/span>see <a href="s.pdf">the slides<\/a><\/span><\/span>\./)
+})
+
+test('brackets inside a side note stay part of it', async () => {
+  const html = await prose('Before ((one (two) three)) after.')
+  assert.match(html, /<span class="aside-number">1<\/span>one \(two\) three<\/span><\/span> after\./)
+})
+
+test('ordinary brackets and code are left alone', async () => {
+  const html = await prose('A (single) aside, `f((x))` in code, and ((a) b) stay as written.')
+  assert.doesNotMatch(html, /aside-note/)
+  assert.match(html, /<code>f\(\(x\)\)<\/code>/)
+  assert.match(html, /\(\(a\) b\)/)
+})
+
+test('HTML comments in a post are notes to self, left out of the page and the reading time', async () => {
+  const html = await prose(`<!-- TODO: ${'word '.repeat(500)} -->\nPublished text.\n\nMore <!-- inline --> text.`)
+  assert.doesNotMatch(html, /TODO|inline|<!--/)
+  assert.match(html, /Published text\./)
+  assert.match(html, /More\s+text\./)
+})
+
+test('a comment inside a code block is code, and stays', async () => {
+  const html = await prose('```html\n<!-- keep me -->\n<p>Hi</p>\n```')
+  assert.match(html, /&lt;!-- keep me --&gt;/)
+})
