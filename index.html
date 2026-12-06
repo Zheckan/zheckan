@@ -18,10 +18,9 @@
     <meta property="og:image" content="https://zheckan.com/img/og.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <script>
-      // The corner shows the intro, the writing or the projects (the script at the end of the page). Set here,
-      // before paint, so a link to /#projects opens on the projects.
-      const shownBy = (hash) => ({ '#writing': 'writing', '#projects': 'projects' })[hash] ?? 'about'
-      document.documentElement.dataset.show = shownBy(location.hash)
+      // The corner starts on the intro (the script at the end of the page). Set before paint, so the lists
+      // never flash in below it.
+      document.documentElement.dataset.show = 'about'
     </script>
     <script>
       // One random background photo per visit. Put the file in img/bg/ and add it here with its
@@ -133,18 +132,28 @@
       for (const button of buttons) {
         button.querySelector('b').textContent = document.querySelectorAll(`#${button.dataset.show} li`).length
       }
-      function show(what) {
-        root.dataset.show = what
-        for (const button of buttons) button.setAttribute('aria-pressed', button.dataset.show === what)
-        history.replaceState(null, '', what === 'about' ? location.pathname : `#${what}`)
+      const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)')
+      function mark() {
+        for (const button of buttons) button.setAttribute('aria-pressed', button.dataset.show === root.dataset.show)
       }
-      show(root.dataset.show)
+      function show(what) {
+        if (what === root.dataset.show) return
+        const change = () => {
+          root.dataset.show = what
+          mark()
+        }
+        if (!document.startViewTransition || reduceMotion.matches) return change()
+        // The browser skips the animation if, say, the phone rotates halfway; the change itself still happens.
+        const run = document.startViewTransition(change)
+        run.ready.catch(() => {})
+        run.finished.catch(() => {})
+      }
+      mark()
       for (const button of buttons) {
         button.addEventListener('click', () => show(root.dataset.show === button.dataset.show ? 'about' : button.dataset.show))
       }
       document.getElementById('name').addEventListener('click', () => show('about'))
       addEventListener('keydown', (event) => event.key === 'Escape' && show('about'))
-      addEventListener('hashchange', () => show(shownBy(location.hash)))
     </script>
   </body>
 </html>

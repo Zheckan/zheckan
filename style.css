@@ -242,14 +242,19 @@ time {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   text-shadow: inherit;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
   cursor: pointer;
+  transition:
+    color 0.25s,
+    text-decoration-color 0.25s;
 }
 
 .index button[aria-pressed='true'] {
   color: var(--fg);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.35em;
+  text-decoration-color: currentColor;
 }
 
 .index b {
@@ -273,12 +278,6 @@ time {
   mask: linear-gradient(transparent, #000 0.6rem calc(100% - 2.5rem), transparent);
 }
 
-/* Opening /#projects focuses the list, and the fade would clip its focus ring to one stray edge. The links
-   inside still show theirs. */
-[data-show] .shelf:focus {
-  outline: none;
-}
-
 [data-show] .shelf::-webkit-scrollbar {
   display: none;
 }
@@ -300,10 +299,6 @@ time {
   border-top: 0;
 }
 
-[data-show='about'] .about {
-  animation: appear 0.2s ease-out;
-}
-
 [data-show]:not([data-show='about']) .about {
   display: none;
 }
@@ -311,12 +306,59 @@ time {
 [data-show='writing'] #writing,
 [data-show='projects'] #projects {
   display: block;
-  animation: appear 0.2s ease-out;
 }
 
-@keyframes appear {
+/* Swapping them is a view transition (index.html): the name and nickname glide to their new height, what was
+   there sinks a little as it fades, and what comes in rises into place. Where the browser can't, it just swaps. */
+[data-show] .nick {
+  view-transition-name: nick;
+}
+
+[data-show] h1 {
+  view-transition-name: name;
+}
+
+[data-show] .about {
+  view-transition-name: about;
+}
+
+[data-show] #writing {
+  view-transition-name: writing;
+}
+
+[data-show] #projects {
+  view-transition-name: projects;
+}
+
+::view-transition-group(nick),
+::view-transition-group(name) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+::view-transition-old(about),
+::view-transition-old(writing),
+::view-transition-old(projects) {
+  animation: 0.15s ease-in both sink;
+}
+
+::view-transition-new(about),
+::view-transition-new(writing),
+::view-transition-new(projects) {
+  animation: 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.13s both rise;
+}
+
+@keyframes sink {
+  to {
+    opacity: 0;
+    translate: 0 0.5rem;
+  }
+}
+
+@keyframes rise {
   from {
     opacity: 0;
+    translate: 0 0.9rem;
   }
 }
 
@@ -1148,9 +1190,8 @@ main > :not(.prose),
   .hud {
     transition: none !important;
   }
-  .about,
-  .shelf {
-    animation: none !important;
+  .index button {
+    transition: none;
   }
 }
 
