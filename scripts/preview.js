@@ -30,6 +30,8 @@ async function rebuild() {
 }
 
 let building = rebuild()
+// Browsers would otherwise keep old copies, Safari especially of style.css, and show a stale site.
+const FRESH = { 'cache-control': 'no-store' }
 
 createServer(async (request, response) => {
   let path = normalize(decodeURIComponent(new URL(request.url, 'http://localhost').pathname))
@@ -40,15 +42,15 @@ createServer(async (request, response) => {
   try {
     await building
   } catch (error) {
-    response.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' }).end(`The build failed:\n\n${error.message}`)
+    response.writeHead(500, { ...FRESH, 'content-type': 'text/plain; charset=utf-8' }).end(`The build failed:\n\n${error.message}`)
     return
   }
 
   try {
     const body = await readFile(join('dist', path))
-    response.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'application/octet-stream' }).end(body)
+    response.writeHead(200, { ...FRESH, 'content-type': TYPES[extname(path)] ?? 'application/octet-stream' }).end(body)
   } catch {
-    response.writeHead(404, { 'content-type': 'text/html; charset=utf-8' }).end(await readFile('dist/404.html'))
+    response.writeHead(404, { ...FRESH, 'content-type': 'text/html; charset=utf-8' }).end(await readFile('dist/404.html'))
   }
 }).listen(PORT, PHONE ? '0.0.0.0' : '127.0.0.1', () => {
   console.log(`Preview with drafts at http://localhost:${PORT}`)
