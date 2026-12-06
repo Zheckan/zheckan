@@ -590,6 +590,13 @@ time {
     overlay 0.15s allow-discrete;
 }
 
+/* A popover gets an invisible backdrop over the whole screen, and Safari on iPhone tints its bars from it:
+   they turn solid, and keep the old colour when the theme changes underneath. Without it they keep showing
+   the page through them. Tapping outside still closes the popover. */
+.reader::backdrop {
+  display: none;
+}
+
 .reader:not(:popover-open) {
   opacity: 0;
   translate: 0 -4px;
