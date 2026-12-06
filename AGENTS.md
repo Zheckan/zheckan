@@ -27,6 +27,8 @@ The logo is the skylark in `img/logo.svg`.
 - Work goes in stacked PRs, managed with `gh stack` (`gh stack add <branch>` for the next layer, `gh stack submit`
   to push and open its PR in the GitHub stack). Only a bigger change gets a new PR; small follow-ups and fixes go
   on the branch being worked on. The owner merges them bottom-up when they ask.
+- Commit messages follow Conventional Commits (`feat: …`, `fix: …`, `docs: …`, `chore: …`), with a body that says
+  why when it isn't obvious.
 - New dependencies are pinned exactly, to a release at least two weeks old.
 
 ## Development and verification
