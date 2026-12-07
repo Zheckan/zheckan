@@ -204,6 +204,8 @@ test('each homepage photo comes in sizes for wide screens and a middle crop for 
   assert.deepEqual(await size('wide-2880.webp'), [2880, 1620])
   assert.deepEqual(await size('wide-tall-1000.webp'), [750, 1000])
   assert.deepEqual(await size('wide-tall-1600.webp'), [1200, 1600])
+  // A photo only 1620px tall can't fill the largest phone crop, so it stops at its own height.
+  assert.deepEqual(await size('wide-tall-2400.webp'), [1215, 1620])
   // A photo that's already tall needs no crop for phones, and a small one is not enlarged.
   assert.deepEqual(await size('tall-2880.webp'), [1500, 2000])
   await assert.rejects(size('tall-tall-1000.webp'))
