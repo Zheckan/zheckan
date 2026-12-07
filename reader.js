@@ -1,6 +1,6 @@
 // Reading settings on post pages. Each one is a CSS variable or a data attribute on <html>:
 //
-//   --size      text size in px          pinch, or ⌘/Ctrl + scroll, on the text
+//   --size      text size in px          pinch, or ⌘/Ctrl + scroll, on the text; on a phone, carry the skylark
 //   --measure   column width in em       drag either edge of the text
 //   --offset    0 left, 0.5 centre, 1 right   carry the column by the skylark
 //   data-font   sans or serif            the Aa panel
@@ -101,8 +101,9 @@ const nearest = (value, stops, reach) => stops.find((stop) => Math.abs(stop - va
 // 1. Text size: pinch on a phone or trackpad, or hold ⌘ or Ctrl and scroll. Keep shrinking past the
 // smallest size and the post folds into its outline; zoom back in to unfold it.
 const MIN_SIZE = 14
+const MAX_SIZE = 32
 function resize(size, y) {
-  size = Math.round(clamp(size, MIN_SIZE, 32) * 2) / 2
+  size = Math.round(clamp(size, MIN_SIZE, MAX_SIZE) * 2) / 2
   if (size === settings['--size']) return
   adjusting()
   keepInPlace(y, () => set({ '--size': size }))
@@ -273,7 +274,10 @@ for (const edge of column.querySelectorAll('.edge')) {
 }
 
 // 2. The skylark: carry it sideways and the column follows a beat behind. Drop it to leave the column there;
-// it settles on the left, centre or right when it's close. Tap it for the outline.
+// it settles on the left, centre or right when it's close. Tap it for the outline. Where the column fills the
+// screen, as on a phone, there's nowhere to move it, so carrying the bird sizes the text instead, like a slider
+// from where it was picked up: the right edge of the screen is the biggest size, the left edge the smallest.
+// A pinch does the same, but in Safari it fights the pinch that closes the tab.
 const lark = document.querySelector('.lark')
 
 // The outline opens from either skylark, and a second tap closes it. A post without headings has no outline,
@@ -292,6 +296,8 @@ lark.addEventListener('pointerdown', (event) => {
   const { left, width: room } = page()
   const columnLeft = column.getBoundingClientRect().left - left
   const free = room - column.getBoundingClientRect().width
+  const sizing = free < 8
+  const startSize = settings['--size']
   let moved = false
 
   const move = ({ clientX, clientY }) => {
@@ -303,7 +309,12 @@ lark.addEventListener('pointerdown', (event) => {
     }
     lark.style.left = `${clientX - grab.x}px`
     lark.style.top = `${clientY - grab.y}px`
-    column.style.marginLeft = `${clamp(columnLeft + clientX - event.clientX, 0, free)}px`
+    if (sizing) {
+      const dx = clientX - event.clientX
+      const room = dx < 0 ? event.clientX - 8 : innerWidth - 8 - event.clientX
+      const end = dx < 0 ? MIN_SIZE : MAX_SIZE
+      resize(startSize + (end - startSize) * clamp(Math.abs(dx) / Math.max(room, 1), 0, 1), clientY)
+    } else column.style.marginLeft = `${clamp(columnLeft + clientX - event.clientX, 0, free)}px`
   }
 
   const drop = () => {
@@ -316,7 +327,7 @@ lark.addEventListener('pointerdown', (event) => {
     lark.classList.remove('flying')
     lark.style.left = lark.style.top = column.style.marginLeft = ''
     root.classList.replace('carrying', 'settling')
-    set({ '--offset': Math.round(nearest(offset, POSITIONS, 0.08) * 100) / 100 })
+    if (!sizing) set({ '--offset': Math.round(nearest(offset, POSITIONS, 0.08) * 100) / 100 })
     setTimeout(() => root.classList.remove('settling'), 700)
 
     const to = lark.getBoundingClientRect()
@@ -669,7 +680,7 @@ returnToPlace()
 try {
   if (!localStorage.getItem('reading-hint')) {
     localStorage.setItem('reading-hint', '1')
-    const hint = matchMedia('(hover: hover)').matches ? 'Drag either edge of the text, or carry the skylark' : 'Pinch the text, or tap the skylark'
+    const hint = matchMedia('(hover: hover)').matches ? 'Drag either edge of the text, or carry the skylark' : 'Carry the skylark sideways to size the text, or tap it'
     setTimeout(() => say(hint, 4500), 800)
   }
 } catch {}
