@@ -27,15 +27,17 @@
       // width divided by its height. The caption is optional and shows in the bottom corner,
       // e.g. { file: 'tatra.jpg', ratio: 1.78, caption: 'Tatra, 2026' }. The build makes the sizes
       // picked below (images.js), so a phone downloads a small crop, not the full photo.
+      // A phone shows only a narrow strip of a wide photo. `focus` says where its subject is, from 0 at the
+      // left edge to 1 at the right, and the strip is cut around it; without it, the strip is the middle.
       const photos = [
         { file: 'statues.jpg', ratio: 0.75 },
-        { file: 'fog.jpg', ratio: 1.78 },
+        { file: 'fog.jpg', ratio: 1.78, focus: 0.17 },
         { file: 'rock.jpg', ratio: 1.78 },
-        { file: 'mountain.jpg', ratio: 1.78 },
-        { file: 'beams.jpg', ratio: 1.33 },
+        { file: 'mountain.jpg', ratio: 1.78, focus: 0.62 },
+        { file: 'beams.jpg', ratio: 1.33, focus: 0.6 },
         { file: 'forest.jpg', ratio: 1.78 },
-        { file: 'street.jpg', ratio: 1.78 },
-        { file: 'facade.jpg', ratio: 1.78 },
+        { file: 'street.jpg', ratio: 1.78, focus: 0.75 },
+        { file: 'facade.jpg', ratio: 1.78, focus: 0.67 },
       ]
 
       // A screen wider than the photo shows only a horizontal band of it. Skip photos that would
@@ -46,18 +48,20 @@
       const choices = fitting.length > 0 ? fitting : photos
 
       if (choices.length > 0) {
-        const { file, ratio, caption = '' } = choices[Math.floor(Math.random() * choices.length)]
+        const { file, ratio, focus = 0.5, caption = '' } = choices[Math.floor(Math.random() * choices.length)]
         // Past 2x, a darkened photo under film grain looks no sharper, and costs a lot more to download.
         const density = Math.min(devicePixelRatio || 1, 2)
         const name = file.replace(/\.\w+$/, '')
         const fit = (sizes, needed) => sizes.find((size) => size >= needed) ?? sizes.at(-1)
         // A tall screen sees only the middle of a wide photo, so it gets the 3:4 middle crop, sized by height.
-        const src =
-          screenRatio < 0.75 && ratio > 0.75
-            ? `${name}-tall-${fit([1000, 1600], innerHeight * density)}.webp`
-            : `${name}-${fit([1280, 1920, 2880], Math.max(innerWidth, innerHeight * ratio) * density)}.webp`
+        const tall = screenRatio < 0.75 && ratio > 0.75
+        const src = tall
+          ? `${name}-tall-${fit([1000, 1600], innerHeight * density)}.webp`
+          : `${name}-${fit([1280, 1920, 2880], Math.max(innerWidth, innerHeight * ratio) * density)}.webp`
         const root = document.documentElement
         root.classList.add('has-photo')
+        // The phone crop is already cut around the subject; a whole photo leans towards it.
+        if (!tall) root.style.setProperty('--focus', `${focus * 100}%`)
         root.style.setProperty('--photo', `url('img/bg/${src}')`)
         root.style.setProperty('--caption', JSON.stringify(caption))
       }

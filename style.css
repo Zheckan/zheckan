@@ -107,7 +107,7 @@ body {
       rgb(0 0 0 / 0.35) calc(var(--below) + 40svh),
       rgb(0 0 0 / 0.05) calc(var(--below) + 75svh)
     ),
-    var(--photo) center / cover;
+    var(--photo) var(--focus, 50%) center / cover;
 }
 
 /* Film grain over the photo, like a scanned negative. A CSS layer instead of grain baked into
@@ -130,6 +130,8 @@ body {
   :root.has-photo {
     --above: 100px;
     --below: 120px;
+    /* A phone stretches the photo to about twice its size, which shows its own noise; less grain on top. */
+    --grain: 0.12;
   }
 
   .has-photo body {

@@ -209,6 +209,26 @@ test('each homepage photo comes in sizes for wide screens and a middle crop for 
   await assert.rejects(size('tall-tall-1000.webp'))
 })
 
+test("a photo's focus moves its phone crop towards its subject", async () => {
+  const root = await site({})
+  await writeFile(join(root, 'index.html'), `${HOMEPAGE}<script>const photos = [{ file: 'half.jpg', ratio: 1.78, focus: 0.9 }]</script>`)
+  await mkdir(join(root, 'img', 'bg'))
+  // Black on the left half, white on the right.
+  const half = await sharp({ create: { width: 2880, height: 1620, channels: 3, background: '#000' } })
+    .composite([{ input: await photo(1440, 1620).then((jpeg) => sharp(jpeg).linear(0, 255).toBuffer()), left: 1440, top: 0 }])
+    .jpeg()
+    .toBuffer()
+  await writeFile(join(root, 'img', 'bg', 'half.jpg'), half)
+  await writeFile(join(root, 'img', 'bg', 'middle.jpg'), half)
+  await build({ root })
+
+  const brightness = async (file) => (await sharp(join(root, 'dist/img/bg', file)).stats()).channels[0].mean
+  // Cut at the right edge, the crop is all white; without a focus it's cut from the middle, half and half.
+  assert.ok((await brightness('half-tall-1600.webp')) > 240)
+  const middle = await brightness('middle-tall-1600.webp')
+  assert.ok(middle > 100 && middle < 155, String(middle))
+})
+
 test('drafts are left out unless asked for', async () => {
   const draft = { 'index.md': '---\ntitle: Unfinished\ndate: 2026-11-21\ndraft: true\n---\n\nTODO' }
   const root = await site({ unfinished: draft })

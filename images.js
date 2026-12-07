@@ -8,7 +8,8 @@ import sharp from 'sharp'
 // Widths of a post photo. The text column is at most about 1250px wide, and srcset lets the browser pick.
 export const POST_WIDTHS = [640, 1024, 1600]
 // The homepage background covers the screen. Wide screens get the whole photo by width; tall screens such as
-// phones get a 3:4 crop from its middle by height, which is all a phone shows of a wide photo anyway.
+// phones get a 3:4 crop by height, which is more than a phone shows of a wide photo anyway. The crop is made
+// around the photo's `focus` (0 is its left edge, 1 its right), the middle unless index.html says otherwise.
 // The script in index.html picks from these same sizes; a test checks the two agree.
 export const BACKGROUND_WIDTHS = [1280, 1920, 2880]
 export const BACKGROUND_HEIGHTS = [1000, 1600]
@@ -63,9 +64,10 @@ export async function previewImage(root, source, outFile) {
   await writeFile(outFile, output)
 }
 
-// Every size of one homepage photo that index.html may ask for. Lower quality than post photos, because these
-// sit darkened under film grain, where compression doesn't show.
-export async function backgroundPhoto(root, source, outDir, name) {
+// Every size of one homepage photo that index.html may ask for. Wide sizes are lower quality than post photos,
+// because they sit darkened under film grain, where compression doesn't show. The phone crop is stretched to
+// about twice its size on a phone's screen, where it did show, so it gets the same quality as post photos.
+export async function backgroundPhoto(root, source, outDir, name, { focus = 0.5 } = {}) {
   const input = await readFile(source)
   const { width, height } = await sharp(input).rotate().metadata().then(upright)
   const base = name.replace(PHOTO, '')
@@ -78,10 +80,18 @@ export async function backgroundPhoto(root, source, outDir, name) {
     for (const h of BACKGROUND_HEIGHTS) {
       jobs.push([
         `${base}-tall-${h}.webp`,
-        { h, kind: 'background-tall' },
+        { h, focus, kind: 'background-tall' },
         () => {
           const tall = Math.min(h, height)
-          return sharp(input).rotate().resize({ width: Math.round(tall * TALL), height: tall, fit: 'cover' }).webp({ quality: 68 }).toBuffer()
+          const scaled = Math.round((width * tall) / height)
+          const crop = Math.round(tall * TALL)
+          const left = Math.min(Math.max(Math.round(focus * scaled - crop / 2), 0), scaled - crop)
+          return sharp(input)
+            .rotate()
+            .resize({ height: tall })
+            .extract({ left, top: 0, width: crop, height: tall })
+            .webp({ quality: 80 })
+            .toBuffer()
         },
       ])
     }
