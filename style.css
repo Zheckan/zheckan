@@ -13,7 +13,7 @@
   /* The warm tone over the black-and-white photos, like a toned print; pure grey looks bluish on a screen.
      --toning is how strong it is: 0 turns it off. */
   --tone: #b4875a;
-  --toning: 0.22;
+  --toning: 0.12;
 }
 
 @media (prefers-color-scheme: dark) {
