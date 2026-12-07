@@ -174,6 +174,17 @@
       addEventListener('resize', settle)
       addEventListener('pageshow', settle)
       matchMedia('(hover: none)').addEventListener('change', settle)
+      // Touch can't scroll a held page (style.css), but Safari still bounces the whole window under a finger, and
+      // a drag down shrinks it towards the tab overview. Cancelling the drag stops both; a list that scrolls
+      // keeps scrolling, and two fingers still zoom. Registered up front: a touch listener added mid-touch is
+      // too late to cancel it.
+      addEventListener(
+        'touchmove',
+        (event) => {
+          if (root.classList.contains('held') && event.touches.length === 1 && !event.target.closest('.shelf.long')) event.preventDefault()
+        },
+        { passive: false },
+      )
       // Touch can't move a held page (style.css), but a wheel can, as in DevTools' phone mode; the lists still
       // scroll. Don't undo a scroll after it happens: on an iPhone that fights the finger and the page shakes.
       addEventListener(
