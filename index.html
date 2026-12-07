@@ -53,13 +53,17 @@
         const density = Math.min(devicePixelRatio || 1, 2)
         const name = file.replace(/\.\w+$/, '')
         const fit = (sizes, needed) => sizes.find((size) => size >= needed) ?? sizes.at(-1)
+        const root = document.documentElement
+        root.classList.add('has-photo')
+        // On a touch screen the photo runs on under Safari's bars, past the top and bottom of the screen
+        // (style.css), so it's taller than the window.
+        const style = getComputedStyle(root)
+        const height = innerHeight + (parseFloat(style.getPropertyValue('--above')) || 0) + (parseFloat(style.getPropertyValue('--below')) || 0)
         // A tall screen sees only the middle of a wide photo, so it gets the 3:4 middle crop, sized by height.
         const tall = screenRatio < 0.75 && ratio > 0.75
         const src = tall
-          ? `${name}-tall-${fit([1000, 1600], innerHeight * density)}.webp`
-          : `${name}-${fit([1280, 1920, 2880], Math.max(innerWidth, innerHeight * ratio) * density)}.webp`
-        const root = document.documentElement
-        root.classList.add('has-photo')
+          ? `${name}-tall-${fit([1000, 1600, 2400], height * density)}.webp`
+          : `${name}-${fit([1280, 1920, 2880], Math.max(innerWidth, height * ratio) * density)}.webp`
         // The phone crop is already cut around the subject; a whole photo leans towards it.
         if (!tall) root.style.setProperty('--focus', `${focus * 100}%`)
         root.style.setProperty('--photo', `url('img/bg/${src}')`)
@@ -157,6 +161,8 @@
       // On a touch screen the page runs on past the top and bottom of the screen, so the photo shows under
       // Safari's bars (style.css). Scroll to the middle, and hold it there when everything fits on screen. It
       // checks again on every resize, since a window can become a touch screen, as DevTools' phone mode does.
+      // A reload would put back wherever the page was, after this script, so the browser mustn't.
+      history.scrollRestoration = 'manual'
       const extra = (name) => parseFloat(getComputedStyle(root).getPropertyValue(name)) || 0
       let above = 0
       const settle = () => {
