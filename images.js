@@ -65,7 +65,7 @@ export async function previewImage(root, source, outFile) {
 }
 
 // Every size of one homepage photo that index.html may ask for. Wide sizes are lower quality than post photos,
-// because they sit darkened under film grain, where compression doesn't show. A phone shows its crop larger,
+// because they sit darkened behind the text, where compression doesn't show. A phone shows its crop larger,
 // where it did show, so the crop gets the same quality as post photos. A phone needs a source photo about
 // 2400px tall for its crop to be sharp; one only 1620px tall (2880px wide at 16:9) is stretched.
 export async function backgroundPhoto(root, source, outDir, name, { focus = 0.5 } = {}) {
