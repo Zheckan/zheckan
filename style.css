@@ -147,6 +147,12 @@ body {
   .has-photo.held body {
     touch-action: pinch-zoom;
   }
+
+  /* A list is a scroll box, so the line above doesn't reach it. One that fits has nothing to scroll, and Safari
+     would hand a drag on it to the page. */
+  .has-photo.held .shelf:not(.long) {
+    touch-action: pinch-zoom;
+  }
 }
 
 main {

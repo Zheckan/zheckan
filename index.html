@@ -151,18 +151,28 @@
     </script>
     <script>
       // On a touch screen the page runs on past the top and bottom of the screen, so the photo shows under
-      // Safari's bars (style.css). Scroll to the middle, and hold it there when everything fits on screen.
-      const above = parseFloat(getComputedStyle(root).getPropertyValue('--above'))
-      if (above) {
-        const below = parseFloat(getComputedStyle(root).getPropertyValue('--below'))
-        const settle = () => {
-          root.classList.toggle('held', root.scrollHeight <= innerHeight + above + below + 1)
-          scrollTo(0, above)
-        }
-        settle()
-        addEventListener('resize', settle)
-        addEventListener('pageshow', settle)
+      // Safari's bars (style.css). Scroll to the middle, and hold it there when everything fits on screen. It
+      // checks again on every resize, since a window can become a touch screen, as DevTools' phone mode does.
+      const extra = (name) => parseFloat(getComputedStyle(root).getPropertyValue(name)) || 0
+      let above = 0
+      const settle = () => {
+        above = extra('--above')
+        root.classList.toggle('held', above > 0 && root.scrollHeight <= innerHeight + above + extra('--below') + 1)
+        if (above) scrollTo(0, above)
       }
+      settle()
+      addEventListener('resize', settle)
+      addEventListener('pageshow', settle)
+      matchMedia('(hover: none)').addEventListener('change', settle)
+      // Touch can't move a held page (style.css), but a wheel can, as in DevTools' phone mode; the lists still
+      // scroll. Don't undo a scroll after it happens: on an iPhone that fights the finger and the page shakes.
+      addEventListener(
+        'wheel',
+        (event) => {
+          if (root.classList.contains('held') && !event.ctrlKey && !event.target.closest('.shelf')) event.preventDefault()
+        },
+        { passive: false },
+      )
     </script>
   </body>
 </html>

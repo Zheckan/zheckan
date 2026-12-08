@@ -1,4 +1,5 @@
-// Cloudflare Workers Builds runs `pnpm build`, then `npx wrangler deploy`, which uploads dist/ as a static site.
+// Cloudflare Workers Builds runs `pnpm build`, then `npx wrangler deploy` on main, which uploads dist/ as a static
+// site, and `npx wrangler preview` on other branches, which needs the `previews` block even when it's empty.
 // The name must match the Worker in the Cloudflare dashboard.
 {
   "name": "zheckan",
@@ -6,5 +7,6 @@
   "assets": {
     "directory": "./dist",
     "not_found_handling": "404-page"
-  }
+  },
+  "previews": {}
 }
