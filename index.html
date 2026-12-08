@@ -27,15 +27,17 @@
       // width divided by its height. The caption is optional and shows in the bottom corner,
       // e.g. { file: 'tatra.jpg', ratio: 1.78, caption: 'Tatra, 2026' }. The build makes the sizes
       // picked below (images.js), so a phone downloads a small crop, not the full photo.
+      // A phone shows only a narrow strip of a wide photo. `focus` says where its subject is, from 0 at the
+      // left edge to 1 at the right, and the strip is cut around it; without it, the strip is the middle.
       const photos = [
         { file: 'statues.jpg', ratio: 0.75 },
-        { file: 'fog.jpg', ratio: 1.78 },
-        { file: 'rock.jpg', ratio: 1.78 },
-        { file: 'mountain.jpg', ratio: 1.78 },
-        { file: 'beams.jpg', ratio: 1.33 },
+        { file: 'fog.jpg', ratio: 1.78, focus: 0.17 },
+        { file: 'cove.jpg', ratio: 1.78, focus: 0.62 },
+        { file: 'mountain.jpg', ratio: 1.78, focus: 0.62 },
+        { file: 'beams.jpg', ratio: 1.33, focus: 0.6 },
         { file: 'forest.jpg', ratio: 1.78 },
-        { file: 'street.jpg', ratio: 1.78 },
-        { file: 'facade.jpg', ratio: 1.78 },
+        { file: 'street.jpg', ratio: 1.78, focus: 0.75 },
+        { file: 'facade.jpg', ratio: 1.78, focus: 0.67 },
       ]
 
       // A screen wider than the photo shows only a horizontal band of it. Skip photos that would
@@ -46,18 +48,24 @@
       const choices = fitting.length > 0 ? fitting : photos
 
       if (choices.length > 0) {
-        const { file, ratio, caption = '' } = choices[Math.floor(Math.random() * choices.length)]
-        // Past 2x, a darkened photo under film grain looks no sharper, and costs a lot more to download.
+        const { file, ratio, focus = 0.5, caption = '' } = choices[Math.floor(Math.random() * choices.length)]
+        // Past 2x, a darkened photo looks no sharper, and costs a lot more to download.
         const density = Math.min(devicePixelRatio || 1, 2)
         const name = file.replace(/\.\w+$/, '')
         const fit = (sizes, needed) => sizes.find((size) => size >= needed) ?? sizes.at(-1)
-        // A tall screen sees only the middle of a wide photo, so it gets the 3:4 middle crop, sized by height.
-        const src =
-          screenRatio < 0.75 && ratio > 0.75
-            ? `${name}-tall-${fit([1000, 1600], innerHeight * density)}.webp`
-            : `${name}-${fit([1280, 1920, 2880], Math.max(innerWidth, innerHeight * ratio) * density)}.webp`
         const root = document.documentElement
         root.classList.add('has-photo')
+        // On a touch screen the photo runs on under Safari's bars, past the top and bottom of the screen
+        // (style.css), so it's taller than the window.
+        const style = getComputedStyle(root)
+        const height = innerHeight + (parseFloat(style.getPropertyValue('--above')) || 0) + (parseFloat(style.getPropertyValue('--below')) || 0)
+        // A tall screen sees only the middle of a wide photo, so it gets the 3:4 middle crop, sized by height.
+        const tall = screenRatio < 0.75 && ratio > 0.75
+        const src = tall
+          ? `${name}-tall-${fit([1000, 1600, 2400], height * density)}.webp`
+          : `${name}-${fit([1280, 1920, 2880], Math.max(innerWidth, height * ratio) * density)}.webp`
+        // The phone crop is already cut around the subject; a whole photo leans towards it.
+        if (!tall) root.style.setProperty('--focus', `${focus * 100}%`)
         root.style.setProperty('--photo', `url('img/bg/${src}')`)
         root.style.setProperty('--caption', JSON.stringify(caption))
       }
@@ -153,6 +161,8 @@
       // On a touch screen the page runs on past the top and bottom of the screen, so the photo shows under
       // Safari's bars (style.css). Scroll to the middle, and hold it there when everything fits on screen. It
       // checks again on every resize, since a window can become a touch screen, as DevTools' phone mode does.
+      // A reload would put back wherever the page was, after this script, so the browser mustn't.
+      history.scrollRestoration = 'manual'
       const extra = (name) => parseFloat(getComputedStyle(root).getPropertyValue(name)) || 0
       let above = 0
       const settle = () => {
@@ -164,6 +174,17 @@
       addEventListener('resize', settle)
       addEventListener('pageshow', settle)
       matchMedia('(hover: none)').addEventListener('change', settle)
+      // Touch can't scroll a held page (style.css), but Safari still bounces the whole window under a finger, and
+      // a drag down shrinks it towards the tab overview. Cancelling the drag stops both; a list that scrolls
+      // keeps scrolling, and two fingers still zoom. Registered up front: a touch listener added mid-touch is
+      // too late to cancel it.
+      addEventListener(
+        'touchmove',
+        (event) => {
+          if (root.classList.contains('held') && event.touches.length === 1 && !event.target.closest('.shelf.long')) event.preventDefault()
+        },
+        { passive: false },
+      )
       // Touch can't move a held page (style.css), but a wheel can, as in DevTools' phone mode; the lists still
       // scroll. Don't undo a scroll after it happens: on an iPhone that fights the finger and the page shakes.
       addEventListener(

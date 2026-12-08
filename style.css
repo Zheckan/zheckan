@@ -10,8 +10,10 @@
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   /* Reading fonts already on most computers, so nothing has to download. */
   --serif: 'Iowan Old Style', Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif;
-  /* How strong the film grain over photos is: 0 turns it off. */
-  --grain: 0.25;
+  /* The warm tone over the black-and-white photos, like a toned print; pure grey looks bluish on a screen.
+     --toning is how strong it is: 0 turns it off. */
+  --tone: #b4875a;
+  --toning: 0.12;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -107,19 +109,18 @@ body {
       rgb(0 0 0 / 0.35) calc(var(--below) + 40svh),
       rgb(0 0 0 / 0.05) calc(var(--below) + 75svh)
     ),
-    var(--photo) center / cover;
+    var(--photo) var(--focus, 50%) center / cover;
 }
 
-/* Film grain over the photo, like a scanned negative. A CSS layer instead of grain baked into
-   each JPEG, because baked grain makes every photo several times larger. */
+/* Warms the photo: the `color` blend keeps each pixel's lightness and takes the tone's hue. */
 .has-photo body::after {
   content: '';
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: url('img/grain.svg');
-  mix-blend-mode: soft-light;
-  opacity: var(--grain);
+  background: var(--tone);
+  mix-blend-mode: color;
+  opacity: var(--toning);
   pointer-events: none;
 }
 

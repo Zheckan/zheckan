@@ -80,8 +80,9 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } =
   for (const file of STATIC_FILES) await cp(join(root, file), join(out, file), { recursive: true })
   await cp(PRETEXT, join(out, 'vendor', 'pretext'), { recursive: true, filter: (path) => !/\.(ts|map)$/.test(path) })
   const backgrounds = await readdir(join(root, 'img', 'bg')).catch(() => [])
+  const focus = photoFocus(await readFile(join(root, 'index.html'), 'utf8'))
   for (const name of backgrounds.filter((file) => PHOTO.test(file))) {
-    await backgroundPhoto(root, join(root, 'img', 'bg', name), join(out, 'img', 'bg'), name)
+    await backgroundPhoto(root, join(root, 'img', 'bg', name), join(out, 'img', 'bg'), name, { focus: focus[name] })
   }
 
   const template = await readFile(join(root, 'template.html'), 'utf8')
@@ -231,6 +232,14 @@ function list(posts, { descriptions = false } = {}) {
     return `  <li>${when}${about}</li>`
   })
   return `<ul class="posts">\n${items.join('\n')}\n</ul>`
+}
+
+// Where each homepage photo's subject sits, from the `focus` in index.html's list of photos, so the phone crop
+// is made around it.
+function photoFocus(homepage) {
+  const focus = {}
+  for (const [, file, value] of homepage.matchAll(/file: '([^']+)'[^}]*?focus: ([\d.]+)/g)) focus[file] = Number(value)
+  return focus
 }
 
 const hasPage = (project) => project.body.trim() !== ''

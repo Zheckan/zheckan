@@ -40,6 +40,9 @@ confusion, and non-obvious constraints.
 - On iPhone, `touch-action` on `body` doesn't reach an `overflow: auto` box: a drag on one that has nothing to
   scroll moves the page. A held homepage gives such a list `touch-action: pinch-zoom` too. Never scroll a page
   back from a `scroll` handler to hold it; on a real iPhone that fights the finger and the page shakes.
+- `touch-action` stops a page scrolling on iPhone, but not Safari's own window gestures: the window still
+  bounces, and a drag down shrinks it towards the tab overview. A non-passive `touchmove` listener that calls
+  `preventDefault()` for one finger stops both (`index.html`).
 - Harper's lint positions count Unicode characters, not JavaScript's UTF-16 units, so `post-review.mjs` maps them
   through `Array.from(text)`. A word added with `importWords` doesn't cover its possessive: `DOU` and `DOU's`
   both go in `posts/words.txt`. Harper's `UseTitleCase` rule is off, since headings here are in sentence case.
