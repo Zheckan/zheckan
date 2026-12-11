@@ -312,3 +312,82 @@ if (photos.length) {
     shape = now
   }).observe(prose)
 }
+
+// Tap for the full frame. Pinch inward once for the article and again for the chronological index.
+if (photos.some(photo => photo.id)) {
+  const sheet = document.createElement('dialog')
+  sheet.className = 'contact-sheet'
+  sheet.setAttribute('aria-label', 'Photographs')
+  sheet.innerHTML = '<header><button>More photos</button><button>Close</button></header><section></section>'
+  document.body.append(sheet)
+  const [zoom, close] = sheet.querySelectorAll('button')
+  const strip = sheet.querySelector('section')
+  close.onclick = () => sheet.close()
+  let frames
+  let selected
+  let level
+  function show(frame, depth) {
+    selected = frame
+    level = depth
+    zoom.textContent = ['In this article', 'All photographs', 'Back to frame'][depth]
+    strip.replaceChildren()
+    const visible = depth === 0 ? [frame] : frames.filter(item => depth === 2 || item.path === frame.path)
+    let month
+    for (const item of visible) {
+      if (depth && item.date.slice(0, 7) !== month) {
+        month = item.date.slice(0, 7)
+        const heading = document.createElement('h2')
+        heading.textContent = new Date(month + '-01T12:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+        strip.append(heading)
+      }
+      const thumb = document.createElement('button')
+      const img = new Image()
+      img.alt = item.alt || item.title
+      img.src = item.src
+      img.loading = 'lazy'
+      thumb.append(img)
+      thumb.onclick = () => show(item, depth ? 0 : 1)
+      strip.append(thumb)
+      if (!depth) {
+        const link = document.createElement('a')
+        link.href = item.path + '#' + item.id
+        link.textContent = item.title + ' · ' + item.date + ' ↗'
+        link.onclick = () => sheet.close()
+        strip.append(link)
+      }
+    }
+    sheet.scrollTop = 0
+  }
+  zoom.onclick = () => show(selected, (level + 1) % 3)
+  let distance
+  const span = ([a, b]) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
+  sheet.ontouchstart = event => { distance = event.touches.length === 2 ? span(event.touches) : 0 }
+  sheet.addEventListener('touchmove', event => {
+    if (!distance || event.touches.length !== 2) return
+    event.preventDefault()
+    if (span(event.touches) < distance * .7 && level < 2) {
+      distance = 0
+      zoom.click()
+    }
+  }, { passive: false })
+
+  for (const photo of photos.filter(photo => photo.id)) {
+    photo.tabIndex = 0
+    photo.setAttribute('role', 'button')
+    photo.onkeydown = event => {
+      if (event.key === 'Enter') photo.click()
+    }
+    photo.onclick = async () => {
+      if (moved.has(photo) || carrying) return
+      try {
+        frames ??= await fetch('/frames.json').then(response => response.json())
+        const frame = frames.find(item => item.path === location.pathname && item.id === photo.id)
+        if (!frame) return
+        show(frame, 0)
+        sheet.showModal()
+      } catch {
+        location.assign(photo.currentSrc)
+      }
+    }
+  }
+}

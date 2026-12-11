@@ -363,3 +363,15 @@ test('a later note keeps its date and inline formatting beside the original sent
   assert.match(html, /Original\./)
   assert.match(html, /<time datetime="2026-12-11">11 December 2026<\/time> Still <strong>here<\/strong>/)
 })
+
+test('the contact sheet links only published local photos to their own paragraphs', async () => {
+  const root = await site({
+    row: { 'index.md': '---\ntitle: Row\ndate: 2026-03-01\n---\n\n![A](/img/bg/a.jpg)\n\n![Remote](https://example.org/a.jpg)' },
+    secret: { 'index.md': '---\ntitle: Draft\ndate: 2026-03-02\ndraft: true\n---\n\n![B](b.jpg)' },
+  })
+  await build({ root })
+  assert.deepEqual(JSON.parse(await read(root, 'frames.json')), [
+    { path: '/blog/row/', id: 'frame-1', src: '/img/bg/a.jpg', title: 'Row', date: '2026-03-01', alt: 'A' },
+  ])
+  assert.match(await read(root, 'blog/row/index.html'), /id="frame-1"/)
+})

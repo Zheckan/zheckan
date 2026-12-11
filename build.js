@@ -95,7 +95,8 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } =
     .sort((a, b) => b.soon - a.soon || b.date.localeCompare(a.date))
   const live = posts.filter((post) => !post.soon)
 
-  const page = (section, entry, meta) => article({ root, out, siteUrl, template, section, entry, meta })
+  const frames = []
+  const page = (section, entry, meta) => article({ root, out, siteUrl, template, section, entry, meta, frames })
   for (const post of posts.filter((post) => post.published)) {
     await page('blog', post, `<time datetime="${post.date}">${longDate(post.date)}</time>`)
   }
@@ -141,6 +142,7 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } =
   homepage = homepage.replace(PROJECT_MARKERS, (_, start, end) => `${start}\n${projectList(projects)}\n${end}`)
   await writeFile(join(out, 'index.html'), homepage)
 
+  await writeFile(join(out, 'frames.json'), JSON.stringify(frames.sort((a, b) => b.date.localeCompare(a.date))))
   await writeFile(join(out, 'rss.xml'), feed(live, siteUrl))
   await writeFile(join(out, 'sitemap.xml'), sitemap(live, projects, siteUrl))
   await writeFile(join(out, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`)
@@ -267,7 +269,7 @@ function projectList(projects) {
 
 // A post or project page: the markdown with its photos resized, side notes, and the first photo as the link
 // preview. `meta` is the line under the title, before the reading time.
-async function article({ root, out, siteUrl, template, section, entry, meta }) {
+async function article({ root, out, siteUrl, template, section, entry, meta, frames }) {
   const dir = join(out, section, entry.slug)
   const url = `${siteUrl}/${section}/${entry.slug}/`
   await cp(entry.dir, dir, { recursive: true, filter: (path) => !path.endsWith('.md') })
@@ -279,6 +281,17 @@ async function article({ root, out, siteUrl, template, section, entry, meta }) {
   const first = [...entry.body.matchAll(/!\[[^\]]*\]\(<?([^)\s>]+)/g)].map(([, href]) => decodeURI(href)).find((href) => photos.has(href))
   if (first) await previewImage(root, join(entry.dir, first), join(dir, 'preview.jpg'))
 
+  // Keep the index to standalone, same-site markdown photos. Never fetch remote images for a gallery.
+  let number = 0
+  const body = markdown(photos).parse(entry.body).replace(/<p><img src="([^"]+)"([^>]*)><\/p>/g, (tag, src, attrs) => {
+    const path = '/' + section + '/' + entry.slug + '/'
+    const url = new URL(src.replaceAll('&amp;', '&'), siteUrl + path)
+    if (url.origin !== new URL(siteUrl).origin) return tag
+    const id = 'frame-' + ++number
+    const alt = attrs.match(/alt="([^"]*)"/)?.[1] ?? ''
+    frames.push({ path, id, src: url.pathname, title: entry.title, date: entry.date, alt })
+    return tag.replace('<img ', '<img id="' + id + '" ')
+  })
   const html = fill(template, {
     title: escape(entry.title),
     description: escape(entry.description || entry.title),
@@ -286,7 +299,7 @@ async function article({ root, out, siteUrl, template, section, entry, meta }) {
     type: 'article',
     image: first ? `${url}preview.jpg` : siteUrl + DEFAULT_PREVIEW,
     meta: `<p class="date">${meta} · ${readingTime(entry.body)}</p>`,
-    content: `<div class="prose">${markdown(photos).parse(entry.body)}</div>`,
+    content: `<div class="prose">${body}</div>`,
   })
   await writeFile(join(dir, 'index.html'), html)
 }
