@@ -9,7 +9,7 @@ You’re looking at it.
 
 ## How to stand on a four
 
-A bird should be able to stand on a number. The first version gave the entire line of text a flat top. That worked remarkably well, provided you didn’t look at the bird’s feet.
+A bird should be able to stand on a number. The first version gave the entire line of text a flat top. That worked remarkably well, provided you didn’t look at the bird’s feet. ((@2026-12-11 The same measurements now tell each grain where to land. A seed can balance on a slope that a bird would avoid.))
 
 <iframe title="Type a perch, inspect its edge and drop seeds" src="perch.html" style="border:1px solid var(--line);width:100%;height:315px;border-radius:6px"></iframe>
 

@@ -1474,3 +1474,7 @@ body:has(> .flock) {
   margin-bottom: -.3rem;
 }
 .remaining { max-width: calc(50% - 15px); text-overflow: ellipsis; overflow: hidden; }
+
+.aside-note:has(time) .aside-number { display: none !important; }
+.aside-note time { display: block; font-size: .88em; margin-bottom: .35em; }
+.aside-mark:has(+ .aside-note time) { padding-inline: .62em; white-space: nowrap; }
