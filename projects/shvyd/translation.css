@@ -1,0 +1,27 @@
+#translation {
+  margin: 4em 0 2em;
+  position: relative;
+}
+#translation p { font: 1.65em/1.35 var(--serif); }
+#translation span { cursor: help; }
+#translation .translated { background: color-mix(in srgb, currentColor 14%, transparent); }
+#translation output {
+  position: absolute;
+  z-index: 1;
+  max-width: 100%;
+  transform: translateY(-100%);
+  border-radius: 6px;
+  padding: .6em .9em;
+  color: var(--bg);
+  background: var(--fg);
+  font: 500 1rem/1.4 var(--sans);
+}
+#translation button {
+  background: none;
+  color: var(--muted);
+  border: none;
+  border-bottom: 1px solid var(--line);
+  padding: .5em 0;
+  font: .8rem var(--mono);
+  cursor: pointer;
+}
