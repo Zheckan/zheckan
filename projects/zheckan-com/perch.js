@@ -17,6 +17,7 @@ function outlineInk() {
   })
   document.querySelector('output').textContent = ['Ink', 'First ink in each column', 'Every fifth sample'][mode]
 }
+let landing
 function redraw() {
   for (const seed of seeds) eat(seed)
   word.textContent = field.value.trim() || '404'
@@ -25,8 +26,17 @@ function redraw() {
   outlineInk()
   if (reduceMotion) perch()
   else {
-    startle(resident.x, resident.y, performance.now(), 80)
+    clearTimeout(landing)
+    if (!resident.away && !resident.move?.leaving) leave(resident, performance.now())
     wake()
+    // A visitor typing a word should see the result before the usual 12–25 second rest.
+    landing = setTimeout(() => {
+      const now = performance.now()
+      if (resident.away) enter(resident, now)
+      if (ledgeOf('perch')) goHome(resident, now)
+      else fly(resident, innerWidth / 2, innerHeight - 6, now, { ledge: 'ground' })
+      wake()
+    }, 850)
   }
 }
 word.onclick = () => {
