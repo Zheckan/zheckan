@@ -1419,3 +1419,16 @@ body:has(> .flock) {
   #print { animation: develop 220ms ease-out; }
   @keyframes develop { from { opacity: 0; } }
 }
+
+#name {
+  display: block;
+  background: none;
+  padding: 0;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-shadow: inherit;
+  text-align: left;
+  letter-spacing: inherit;
+  overflow-wrap: anywhere;
+}
