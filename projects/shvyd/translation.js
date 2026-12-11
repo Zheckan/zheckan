@@ -24,7 +24,8 @@ function translate(selected) {
 
 document.addEventListener('selectionchange', () => {
   const selection = getSelection()
-  if (!selection.rangeCount || selection.isCollapsed || !line.contains(selection.anchorNode)) return translate([])
+  if (!selection.rangeCount || selection.isCollapsed) return
+  if (!line.contains(selection.anchorNode)) return translate([])
   const range = selection.getRangeAt(0)
   translate(words.filter(word => range.intersectsNode(word)))
 })
