@@ -55,6 +55,7 @@
         const fit = (sizes, needed) => sizes.find((size) => size >= needed) ?? sizes.at(-1)
         const root = document.documentElement
         root.classList.add('has-photo')
+        root.dataset.photo = file
         // On a touch screen the photo runs on under Safari's bars, past the top and bottom of the screen
         // (style.css), so it's taller than the window.
         const style = getComputedStyle(root)
@@ -194,6 +195,63 @@
         },
         { passive: false },
       )
+    </script>
+    <figure id="print" hidden>
+      <img alt="" draggable="false">
+      <figcaption></figcaption>
+    </figure>
+    <script>
+      // Only public exposure details, transcribed from the originals. No coordinates or camera identifiers.
+      const exposures = {
+        statues: '31 May 2024 · 77 mm · ƒ/2.8 · 1/881 s · ISO 25',
+        fog: '29 Nov 2024 · 77 mm · ƒ/2.8 · 1/100 s · ISO 64',
+        cove: '1 Feb 2025 · 24 mm · ƒ/1.8 · 1/451 s · ISO 80',
+        mountain: '26 Dec 2025 · 77 mm · ƒ/2.8 · 1/2053 s · ISO 32',
+        beams: '27 Nov 2026 · 77 mm · ƒ/2.8 · 1/15 s · ISO 500',
+        forest: '26 Dec 2025 · 48 mm · ƒ/1.8 · 1/5848 s · ISO 64',
+        street: '15 Feb 2025 · 24 mm · ƒ/1.8 · 1/33 s · ISO 1000',
+        facade: '20 Jun 2025 · 48 mm · ƒ/1.8 · 1/7937 s · ISO 64',
+      }
+      const printView = document.querySelector('#print')
+      const picture = printView.querySelector('img')
+      const current = photos.find(({ file }) => file === root.dataset.photo)
+      let hold
+      let startX
+      function reveal(x) {
+        if (!current) return
+        startX = x
+        const base = current.file.split('.')[0]
+        picture.src = '/img/bg/' + base + '-2880.webp'
+        printView.querySelector('figcaption').textContent = exposures[base] ?? base
+        printView.hidden = false
+        pan(x)
+      }
+      function pan(x) {
+        const overflow = Math.max(0, innerHeight * current.ratio - innerWidth)
+        const offset = (current.focus ?? 0.5) * overflow + startX - x
+        picture.style.objectPosition = -Math.max(0, Math.min(overflow, offset)) + 'px center'
+      }
+      function release() {
+        clearTimeout(hold)
+        printView.hidden = true
+      }
+      addEventListener('pointerdown', event => {
+        if (!event.isPrimary) return release()
+        if (event.button || event.target !== document.body) return
+        hold = setTimeout(() => reveal(event.clientX), 360)
+      })
+      addEventListener('pointermove', event => {
+        if (!printView.hidden && event.isPrimary && startX != null) pan(event.clientX)
+      })
+      for (const type of ['pointerup', 'pointercancel', 'blur', 'pagehide']) addEventListener(type, release)
+      addEventListener('keydown', event => {
+        if (event.key === 'Escape') release()
+        if (event.key === ' ' && event.target === document.body && !event.repeat) {
+          event.preventDefault()
+          reveal(innerWidth / 2)
+        }
+      })
+      addEventListener('keyup', event => { if (event.key === ' ') release() })
     </script>
   </body>
 </html>
