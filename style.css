@@ -1399,6 +1399,10 @@ body:has(> .flock) {
   pointer-events: none;
   background: #111 var(--photo) var(--focus, 50%) center / cover;
 }
+#print[aria-hidden='true'] {
+  opacity: 0;
+  visibility: hidden;
+}
 #print img {
   width: 100%;
   height: 100%;
@@ -1416,10 +1420,26 @@ body:has(> .flock) {
   text-wrap: balance;
 }
 @media (prefers-reduced-motion: no-preference) {
-  #print { animation: develop 220ms ease-out; }
-  @keyframes develop { from { opacity: 0; } }
+  #print { transition: opacity 220ms ease-out; }
+  /* Keep the frame painted until the return fade finishes. */
+  #print[aria-hidden='true'] { transition: opacity 220ms ease-out, visibility 0s 220ms; }
 }
 
+#spelling {
+  margin-left: .5em;
+  padding: .65em .2em;
+  margin-block: -.65em;
+  font: 500 .81rem var(--mono);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: .3em;
+  background: none;
+  border: none;
+  color: var(--fg);
+  text-shadow: inherit;
+  cursor: pointer;
+}
+[data-show]:not([data-show='about']) #spelling { display: none; }
 #name {
   display: block;
   background: none;
@@ -1502,9 +1522,13 @@ body:has(> .flock) {
   font: 13px var(--mono);
 }
 .contact-sheet::backdrop { background: rgb(0 0 0 / 75%); }
-.contact-sheet header { display: flex; justify-content: space-between; margin-bottom: 1rem; }
+.contact-sheet header { display: flex; justify-content: space-between; gap: .5em; flex-wrap: wrap; margin-bottom: 1rem; }
 .contact-sheet button { padding: .5em 0; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
-.contact-sheet section { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); }
+.contact-sheet button[aria-pressed="true"] { text-decoration: underline; text-underline-offset: .4em; }
+.contact-sheet button[aria-pressed="false"] { color: var(--muted); }
+.contact-sheet small { display: block; text-align: left; margin-top: .6em; color: var(--muted); overflow-wrap: anywhere; }
+.contact-sheet[data-scope="frame"] section { grid-template-columns: minmax(0, 1fr); }
+.contact-sheet section { align-items: start; display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); }
 .contact-sheet :is(h2,a) { grid-column: 1/-1; }
 .contact-sheet img { width: 100%; max-height: 68dvh; object-fit: contain; display: block; }
 .prose img[id^="frame-"] { scroll-margin-top: 5rem; }
@@ -1513,28 +1537,6 @@ body:has(> .flock) {
   outline: 2px solid var(--bg);
   box-shadow: 0 5px 20px rgb(0 0 0 / 22%);
 }
-
-.editions { color: var(--muted); font: 12px var(--mono); margin-top: .8rem; }
-.editions summary { cursor: pointer; }
-.editions label { display: flex; gap: 1rem; align-items: center; margin-top: 1rem; }
-.editions input { accent-color: var(--fg); min-width: 0; }
-.editions output { flex-shrink: 0; }
-.outline .editions { display: none; }
-
-/* Values from the first blog (708fb55) and the original adjustable reader (f3c16db). */
-:root:is([data-edition='first'], [data-edition='early']) {
-  --sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-}
-[data-edition='first'] .column {
-  width: min(100%, 40rem);
-  margin-left: 0;
-  font: 17px/1.55 var(--sans);
-}
-[data-edition='first'] .page h1 { font-size: clamp(2rem, 5vw, 2.75rem); }
-[data-edition='first'] .prose h2 { font-size: 1.4rem; }
-[data-edition='first'] .prose h3 { font-size: 1.1rem; }
-[data-edition='first'] :is(.seat,.reader-toggle,.edge),
-:is([data-edition='early'], [data-edition='first']) :is(.wire,.copy) { display: none; }
 
 @media print {
   @page {

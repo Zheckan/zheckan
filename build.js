@@ -150,7 +150,7 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } =
 }
 
 // Markdown with the post's photos drawn at the size each screen needs, and side notes. Other images render as written.
-function markdown(photos) {
+function markdown(photos, indexPhoto) {
   let notes = 0
   return new Marked({
     extensions: [
@@ -182,9 +182,15 @@ function markdown(photos) {
     renderer: {
       image({ href, title, text }) {
         const photo = photos.get(decodeURI(href))
-        if (!photo) return false
+        const src = photo?.src ?? href
+        const id = indexPhoto(src, text)
+        if (!photo) {
+          if (!id) return false
+          return `<img id="${id}" src="${escape(href)}" alt="${escape(text)}"` +
+            (title ? ` title="${escape(title)}"` : '') + ' loading="lazy" decoding="async" />'
+        }
         return (
-          `<img src="${photo.src}" srcset="${photo.srcset}" sizes="(max-width: 40rem) 100vw, 48rem" ` +
+          `<img id="${id}" src="${photo.src}" srcset="${photo.srcset}" sizes="(max-width: 40rem) 100vw, 48rem" ` +
           `width="${photo.width}" height="${photo.height}" alt="${escape(text)}"` +
           (title ? ` title="${escape(title)}"` : '') +
           ' loading="lazy" decoding="async" />'
@@ -281,17 +287,17 @@ async function article({ root, out, siteUrl, template, section, entry, meta, fra
   const first = [...entry.body.matchAll(/!\[[^\]]*\]\(<?([^)\s>]+)/g)].map(([, href]) => decodeURI(href)).find((href) => photos.has(href))
   if (first) await previewImage(root, join(entry.dir, first), join(dir, 'preview.jpg'))
 
-  // Keep the index to standalone, same-site markdown photos. Never fetch remote images for a gallery.
+  // Index Markdown occurrences as they render, including photos sharing a paragraph.
+  // Leave remote media and raw HTML controls out of the collection.
   let number = 0
-  const body = markdown(photos).parse(entry.body).replace(/<p><img src="([^"]+)"([^>]*)><\/p>/g, (tag, src, attrs) => {
-    const path = '/' + section + '/' + entry.slug + '/'
-    const url = new URL(src.replaceAll('&amp;', '&'), siteUrl + path)
-    if (url.origin !== new URL(siteUrl).origin) return tag
+  const path = '/' + section + '/' + entry.slug + '/'
+  const body = markdown(photos, (src, alt) => {
+    const image = new URL(src, siteUrl + path)
+    if (image.origin !== new URL(siteUrl).origin || !PHOTO.test(image.pathname)) return
     const id = 'frame-' + ++number
-    const alt = attrs.match(/alt="([^"]*)"/)?.[1] ?? ''
-    frames.push({ path, id, src: url.pathname, title: entry.title, date: entry.date, alt })
-    return tag.replace('<img ', '<img id="' + id + '" ')
-  })
+    frames.push({ path, id, src: image.pathname, title: entry.title, date: entry.date, alt })
+    return id
+  }).parse(entry.body)
   const html = fill(template, {
     title: escape(entry.title),
     description: escape(entry.description || entry.title),
