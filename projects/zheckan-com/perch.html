@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>A perch made of type</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+body { padding: 14px; gap: 0; overflow: hidden; min-height: 100vh; }
+form { display: flex; gap: 10px; align-items: center; }
+input, button { background: none; color: inherit; border: 0; font: 14px var(--mono); padding: 6px; cursor: pointer; }
+input { flex: 1; min-width: 0; border-bottom: 1px solid var(--line); cursor: text; }
+#word { font: 700 100px/1 var(--sans); align-self: center; white-space: pre; margin: auto; padding: 0; }
+canvas { position: absolute; inset: 0; pointer-events: none; }
+output { color: var(--muted); font: 12px var(--mono); margin-bottom: 12px; }
+</style>
+<body>
+<form><input aria-label="Perch text" value="404" maxlength="12"><button type="button" id="face">Serif</button></form>
+<button id="word" type="button" data-perch=".85" data-ledge aria-label="Cycle through ink, edge and samples">404</button>
+<canvas aria-hidden="true"></canvas>
+<output>Ink</output>
+<script src="/birds.js"></script>
+<script src="perch.js"></script>
+</body>
+</html>

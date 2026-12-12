@@ -1,0 +1,24 @@
+.study, .wing-study { font: 13px var(--mono); color: var(--muted); }
+.wing-study { display: flex; align-items: center; gap: 1rem; }
+.wing-study input { flex: 1; min-width: 0; accent-color: var(--fg); }
+.wing-study span {
+  width: 100px; height: 110px;
+  background: var(--fg);
+  mask: url(/img/birds-flight.png) 0 0 / 600% 100% no-repeat;
+}
+.prose:has(#lines:checked) :is(.lines > span, .free) { outline: 1px solid #d0663899; }
+.prose:has(#crop:checked) p:has(> img[src*="street"]) { position: relative; }
+.prose:has(#crop:checked) p:has(> img[src*="street"])::after {
+  content: '';
+  position: absolute;
+  inset: 0 3.9% 0 53.9%;
+  border: 1px solid white;
+  backdrop-filter: brightness(1.65);
+  pointer-events: none;
+}
+.prose:has(#lines:checked) p:not(.flowing) .sample-lines {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  box-shadow: 0 0 0 1px #d06638;
+  background: #d066380d;
+}
