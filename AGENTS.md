@@ -66,3 +66,9 @@ This editable section was installed by
   `main-protection` branch ruleset, and release-tag protection, with the exact
   `gh api` commands): https://github.com/Zheckan/zrub/blob/main/resources/github-repo-setup-profile/github-repo-setup-profile.md
 <!-- zrub:agents-project-guide:end -->
+
+## Writing and feature reviews
+
+When drafting, editing or reviewing a post or project, read [Writing for this site](docs/writing.md).
+Use its examples to suggest specific edits that suit the passage. When adding, changing or dropping a
+reader interaction or project demo, update the corresponding entry so future reviews reflect the checkout.
