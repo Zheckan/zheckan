@@ -1509,3 +1509,26 @@ body:has(> .flock) {
   cursor: pointer;
 }
 .prose pre:has(.manager) { padding-top: 2rem; }
+
+.contact-sheet {
+  width: min(94vw, 62rem);
+  margin: auto;
+  max-height: 92dvh;
+  border: none;
+  padding: 1.25rem;
+  color: var(--fg);
+  background: var(--bg);
+  overscroll-behavior: contain;
+  font: 13px var(--mono);
+}
+.contact-sheet::backdrop { background: rgb(0 0 0 / 75%); }
+.contact-sheet header { display: flex; justify-content: space-between; gap: .5em; flex-wrap: wrap; margin-bottom: 1rem; }
+.contact-sheet button { padding: .5em 0; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+.contact-sheet button[aria-pressed="true"] { text-decoration: underline; text-underline-offset: .4em; }
+.contact-sheet button[aria-pressed="false"] { color: var(--muted); }
+.contact-sheet small { display: block; text-align: left; margin-top: .6em; color: var(--muted); overflow-wrap: anywhere; }
+.contact-sheet[data-scope="frame"] section { grid-template-columns: minmax(0, 1fr); }
+.contact-sheet section { align-items: start; display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); }
+.contact-sheet :is(h2,a) { grid-column: 1/-1; }
+.contact-sheet img { width: 100%; max-height: 68dvh; object-fit: contain; display: block; }
+.prose img[id^="frame-"] { scroll-margin-top: 5rem; }
