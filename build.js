@@ -17,6 +17,8 @@
 // <!-- HTML comments --> are notes to self and are left out. Text in double brackets is a side note: background the reader can skip. It shows as a small number to tap
 // on a phone, and in the margin beside its line on a wide screen (reader.js).
 //
+// Dated follow-ups use ((@2026-12-11 A later observation.)) and leave the original sentence intact.
+//
 // Images and other files go in the same folder as the post. Photos (JPEG, PNG or WebP) are resized for each
 // screen by images.js, and the post's first photo becomes its link preview. A post with `draft: true` is left
 // out of the build. One with `soon: true` is announced instead: listed first, as "Soon" and without a link, while
@@ -158,13 +160,19 @@ function markdown(photos) {
           const end = closingBrackets(src)
           if (end === -1) return
           const text = src.slice(2, end).trim()
-          if (text) return { type: 'aside', raw: src.slice(0, end + 2), tokens: this.lexer.inlineTokens(text) }
+          const dated = text.match(/^@(\d{4}-\d{2}-\d{2})\s+([\s\S]+)/)
+          if (text) return {
+            type: 'aside', raw: src.slice(0, end + 2), date: dated?.[1],
+            tokens: this.lexer.inlineTokens(dated?.[2] ?? text),
+          }
         },
         renderer(token) {
           const n = ++notes
+          const label = token.date ? longDate(token.date) : n
+          const stamp = token.date ? `<time datetime="${token.date}">${label}</time> ` : ''
           return (
-            `<span class="aside"><button class="aside-mark" type="button" aria-expanded="false" aria-controls="note-${n}" aria-label="Side note ${n}">${n}</button>` +
-            `<span class="aside-note" id="note-${n}" role="note"><span class="aside-number">${n}</span>${this.parser.parseInline(token.tokens)}</span></span>`
+            `<span class="aside"><button class="aside-mark" type="button" aria-expanded="false" aria-controls="note-${n}" aria-label="Side note ${label}">${label}</button>` +
+            `<span class="aside-note" id="note-${n}" role="note"><span class="aside-number">${n}</span>${stamp}${this.parser.parseInline(token.tokens)}</span></span>`
           )
         },
       },
