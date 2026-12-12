@@ -835,3 +835,30 @@ addEventListener('afterprint', () => {
   root.classList.toggle('outline', outline.open)
   root.classList.toggle('focusing', Boolean(focused))
 })
+
+// A project date has several useful scales. Keep the machine-readable date and the compact year.
+if (location.pathname.startsWith('/projects/')) {
+  for (const date of document.querySelectorAll('time[datetime]:is(.date time, .projects time)')) {
+    const start = new Date(date.dateTime + 'T00:00:00Z')
+    if (!Number.isFinite(+start)) continue
+    const today = new Date()
+    const days = Math.floor((Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) - start) / 86400000)
+    const [value, unit] = days >= 365 ? [Math.floor(days / 365.25) || 1, 'year']
+      : days >= 31 ? [Math.floor(days / 30.44), 'month'] : [days, 'day']
+    const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto' }).format(-value, unit)
+    const exact = start.toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })
+    const labels = [date.textContent, exact, 'Started ' + relative]
+    // The homepage landed with #2, seven days after the initial repository setup.
+    if (location.pathname === '/projects/zheckan-com/') labels.push('First homepage merged after 7 days')
+    let index = 0
+    const toggle = document.createElement('button')
+    toggle.className = 'project-start'
+    toggle.textContent = labels[0]
+    toggle.title = 'Show start date and elapsed time'
+    toggle.onclick = () => {
+      index = (index + 1) % labels.length
+      toggle.textContent = labels[index]
+    }
+    date.replaceChildren(toggle)
+  }
+}
