@@ -228,7 +228,7 @@ function sendHome(photo) {
   if (!spot) return
   const from = photo.getBoundingClientRect()
   moved.delete(photo)
-  photo.classList.remove('free', 'lifted')
+  photo.classList.remove('free', 'lifted', 'docked')
   photo.style.left = photo.style.top = photo.style.width = ''
   spot.home.append(photo)
   spot.home.classList.remove('emptied')
@@ -236,7 +236,26 @@ function sendHome(photo) {
   glide(photo, from)
 }
 
+// A reference follows the viewport within the article. Its position is still in prose coordinates,
+// so the existing line breaker sees the same obstacle as it does during an ordinary drag.
+function follow() {
+  const origin = prose.getBoundingClientRect()
+  for (const [photo, spot] of moved) {
+    if (!spot.side) continue
+    const x = spot.side === 'left' ? 0 : origin.width - spot.width
+    place(photo, x, spot.top - origin.top)
+  }
+  relayout()
+}
+if (photos.length) addEventListener('scroll', () => {
+  if ([...moved.values()].some(spot => spot.side)) follow()
+}, { passive: true })
+
 for (const photo of photos) {
+  let dragged = false
+  photo.addEventListener('click', event => {
+    if (dragged && event.detail) event.stopImmediatePropagation()
+  }, { capture: true })
   photo.draggable = false
   photo.addEventListener('pointerenter', loadPretext, { once: true })
   // While a photo is carried by touch, the page must not scroll under the finger, and a long press must not
@@ -253,17 +272,24 @@ for (const photo of photos) {
     }
     loadPretext()
     let dragging = false
+    let edge
     let holdTimer
+    dragged = false
 
     const start = async (event) => {
       dragging = true
+      dragged = true
       carrying = photo
       photo.setPointerCapture(down.pointerId)
       await loadPretext()
       if (!dragging) return
       photo.classList.add('lifted')
       if (!moved.has(photo)) free(photo, { x: event.clientX, y: event.clientY })
+      // Moving the image into the prose removes its original pointer capture.
+      photo.setPointerCapture(down.pointerId)
       const spot = moved.get(photo)
+      spot.side = null
+      photo.classList.remove('docked')
       const rect = photo.getBoundingClientRect()
       spot.grab = { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height }
     }
@@ -278,12 +304,25 @@ for (const photo of photos) {
       const spot = moved.get(photo)
       if (!spot) return
       const origin = prose.getBoundingClientRect()
+      edge = event.clientX < origin.left + 18 ? 'left' : event.clientX > origin.right - 18 ? 'right' : null
+      photo.classList.toggle('docked', Boolean(edge))
       place(photo, event.clientX - origin.left - spot.grab.x * spot.width, event.clientY - origin.top - spot.grab.y * spot.height)
       relayout()
     }
 
-    const stop = () => {
+    const stop = event => {
       clearTimeout(holdTimer)
+      const spot = moved.get(photo)
+      if (edge && spot && event?.type === 'pointerup') {
+        for (const [other, position] of moved) {
+          if (position.side && other !== photo) sendHome(other)
+        }
+        spot.side = edge
+        spot.top = Math.max(55, Math.min(innerHeight - spot.height - 20, photo.getBoundingClientRect().top))
+        follow()
+      } else if (spot && !spot.side) photo.classList.remove('docked')
+      photo.removeEventListener('pointerup', stop)
+      photo.removeEventListener('pointercancel', stop)
       dragging = false
       carrying = null
       photo.classList.remove('lifted')
@@ -378,7 +417,7 @@ if (photos.some(photo => photo.id)) {
       if (event.key === 'Enter') photo.click()
     }
     photo.onclick = async () => {
-      if (moved.has(photo) || carrying) return
+      if ((moved.has(photo) && !moved.get(photo).side) || carrying) return
       try {
         frames ??= await fetch('/frames.json').then(response => response.json())
         const frame = frames.find(item => item.path === location.pathname && item.id === photo.id)
