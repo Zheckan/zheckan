@@ -430,3 +430,11 @@ if (photos.some(photo => photo.id)) {
     }
   }
 }
+
+// Print the complete article in reading order, with the original captions.
+for (const photo of photos) {
+  if (photo.alt) photo.parentElement.dataset.caption = photo.alt
+}
+addEventListener('beforeprint', () => {
+  for (const photo of [...moved.keys()]) sendHome(photo)
+})
