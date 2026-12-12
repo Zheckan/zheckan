@@ -386,5 +386,7 @@ test('the gallery includes inline and adjacent photos across articles, with a li
   assert.deepEqual(frames.map(f => [f.title, f.id, f.alt]), [
     ['Sea', 'frame-1', 'Sea'], ['Snow', 'frame-1', 'Ice'], ['Snow', 'frame-2', 'Snow'], ['Snow', 'frame-3', 'Again'],
   ])
+  // Shared assets have no intrinsic size in the markup. Lazy loading would leave a zero-size target.
+  assert.doesNotMatch(await read(root, 'blog/winter/index.html'), /<img[^>]+loading="lazy"/)
   for (const { path, id } of frames) assert.ok((await read(root, path.slice(1) + 'index.html')).includes('id="' + id + '"'))
 })
