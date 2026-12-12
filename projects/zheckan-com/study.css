@@ -22,3 +22,25 @@
   box-shadow: 0 0 0 1px #d06638;
   background: #d066380d;
 }
+
+.editions { color: var(--muted); font: 12px var(--mono); margin-top: .8rem; }
+.editions summary { cursor: pointer; }
+.editions label { display: flex; gap: 1rem; align-items: center; margin-top: 1rem; }
+.editions input { accent-color: var(--fg); min-width: 0; }
+.editions output { flex-shrink: 0; }
+.outline .editions { display: none; }
+
+/* Values from the first blog (708fb55) and the original adjustable reader (f3c16db). */
+:root:is([data-edition='first'], [data-edition='early']) {
+  --sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+[data-edition='first'] .column {
+  width: min(100%, 40rem);
+  margin-left: 0;
+  font: 17px/1.55 var(--sans);
+}
+[data-edition='first'] .page h1 { font-size: clamp(2rem, 5vw, 2.75rem); }
+[data-edition='first'] .prose h2 { font-size: 1.4rem; }
+[data-edition='first'] .prose h3 { font-size: 1.1rem; }
+[data-edition='first'] :is(.seat,.reader-toggle,.edge),
+:is([data-edition='early'], [data-edition='first']) :is(.wire,.copy) { display: none; }
