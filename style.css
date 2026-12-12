@@ -1631,3 +1631,13 @@ body:has(> .flock) {
 }
 .previous-copy[hidden], .flowing .revision, .flowing .previous-copy { display: none; }
 @media print { .revision, .previous-copy { display: none; } }
+
+.source-link { border-left: 1px solid var(--line); padding-left: 1em; }
+.source-link summary { cursor: pointer; }
+.source-link code, .source-link a {
+  display: block;
+  margin-top: .5em;
+  font: .85rem/1.6 var(--mono);
+  overflow-wrap: anywhere;
+}
+.source-link code { color: var(--muted); }
