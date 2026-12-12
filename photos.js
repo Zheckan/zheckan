@@ -352,28 +352,40 @@ if (photos.length) {
   }).observe(prose)
 }
 
-// Tap for the full frame. Pinch inward once for the article and again for the chronological index.
-if (photos.some(photo => photo.id)) {
+// The selected scope is explicit. A frame can come from another article in the archive,
+// but "This article" always refers to the page underneath the dialog.
+const illustrations = [...(prose?.querySelectorAll('img[id^="frame-"]') ?? [])]
+if (illustrations.length) {
   const sheet = document.createElement('dialog')
   sheet.className = 'contact-sheet'
   sheet.setAttribute('aria-label', 'Photographs')
-  sheet.innerHTML = '<header><button>More photos</button><button>Close</button></header><section></section>'
+  sheet.innerHTML = `<header>
+    <button data-show-photos="frame">Photo</button>
+    <button data-show-photos="article">This article</button>
+    <button data-show-photos="all">All photos</button>
+    <button aria-label="Close photographs">Close</button>
+  </header><section></section>`
   document.body.append(sheet)
-  const [zoom, close] = sheet.querySelectorAll('button')
+  const controls = sheet.querySelectorAll('[data-show-photos]')
   const strip = sheet.querySelector('section')
-  close.onclick = () => sheet.close()
+  sheet.querySelector('button:last-child').onclick = () => sheet.close()
+  sheet.addEventListener('click', event => {
+    if (event.target !== sheet) return
+    const box = sheet.getBoundingClientRect()
+    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) sheet.close()
+  })
   let frames
   let selected
-  let level
-  function show(frame, depth) {
+  function show(frame, scope) {
     selected = frame
-    level = depth
-    zoom.textContent = ['In this article', 'All photographs', 'Back to frame'][depth]
+    sheet.dataset.scope = scope
+    for (const control of controls) control.setAttribute('aria-pressed', String(control.dataset.showPhotos === scope))
     strip.replaceChildren()
-    const visible = depth === 0 ? [frame] : frames.filter(item => depth === 2 || item.path === frame.path)
+    const single = scope === 'frame'
+    const visible = single ? [frame] : frames.filter(item => scope === 'all' || item.path === location.pathname)
     let month
     for (const item of visible) {
-      if (depth && item.date.slice(0, 7) !== month) {
+      if (scope === 'all' && item.date.slice(0, 7) !== month) {
         month = item.date.slice(0, 7)
         const heading = document.createElement('h2')
         heading.textContent = new Date(month + '-01T12:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
@@ -385,9 +397,14 @@ if (photos.some(photo => photo.id)) {
       img.src = item.src
       img.loading = 'lazy'
       thumb.append(img)
-      thumb.onclick = () => show(item, depth ? 0 : 1)
+      if (!single && item.path !== location.pathname) {
+        const source = document.createElement('small')
+        source.textContent = 'From ' + item.title
+        thumb.append(source)
+      }
+      thumb.onclick = () => show(item, single ? 'article' : 'frame')
       strip.append(thumb)
-      if (!depth) {
+      if (single) {
         const link = document.createElement('a')
         link.href = item.path + '#' + item.id
         link.textContent = item.title + ' · ' + item.date + ' ↗'
@@ -397,20 +414,21 @@ if (photos.some(photo => photo.id)) {
     }
     sheet.scrollTop = 0
   }
-  zoom.onclick = () => show(selected, (level + 1) % 3)
+  for (const control of controls) control.onclick = () => show(selected, control.dataset.showPhotos)
   let distance
   const span = ([a, b]) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
   sheet.ontouchstart = event => { distance = event.touches.length === 2 ? span(event.touches) : 0 }
   sheet.addEventListener('touchmove', event => {
     if (!distance || event.touches.length !== 2) return
     event.preventDefault()
-    if (span(event.touches) < distance * .7 && level < 2) {
+    if (span(event.touches) < distance * .7 && sheet.dataset.scope !== 'all') {
       distance = 0
-      zoom.click()
+      show(selected, sheet.dataset.scope === 'frame' ? 'article' : 'all')
     }
   }, { passive: false })
 
-  for (const photo of photos.filter(photo => photo.id)) {
+  for (const photo of illustrations) {
+    if (photo.closest('a,button')) continue
     photo.tabIndex = 0
     photo.setAttribute('role', 'button')
     photo.onkeydown = event => {
@@ -422,7 +440,7 @@ if (photos.some(photo => photo.id)) {
         frames ??= await fetch('/frames.json').then(response => response.json())
         const frame = frames.find(item => item.path === location.pathname && item.id === photo.id)
         if (!frame) return
-        show(frame, 0)
+        show(frame, 'frame')
         sheet.showModal()
       } catch {
         location.assign(photo.currentSrc)

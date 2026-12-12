@@ -16,3 +16,9 @@
   backdrop-filter: brightness(1.65);
   pointer-events: none;
 }
+.prose:has(#lines:checked) p:not(.flowing) .sample-lines {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  box-shadow: 0 0 0 1px #d06638;
+  background: #d066380d;
+}
