@@ -1452,3 +1452,36 @@ body:has(> .flock) {
   letter-spacing: inherit;
   overflow-wrap: anywhere;
 }
+
+.peek-track {
+  position: absolute;
+  inset: 14px 0 auto;
+  height: 32px;
+  touch-action: none;
+  cursor: ew-resize;
+  user-select: none;
+}
+.aloft:not(.outline,.pinching) .peek-track { pointer-events: auto; }
+.peeking .wire { opacity: 1; position: fixed; top: 0; width: min(var(--measure), 100% - 2 * var(--page-pad)); }
+.peeking .peek-track::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  left: var(--bookmark);
+  translate: -50% 0;
+  border: 1px solid var(--fg);
+  background: var(--bg);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  z-index: 3;
+}
+.peeking .peek-track::after {
+  content: attr(data-action);
+  position: absolute;
+  top: 26px;
+  background: var(--bg);
+  color: var(--muted);
+  padding: .5em;
+  font: 11px var(--mono);
+}
