@@ -187,7 +187,7 @@ function markdown(photos, indexPhoto) {
         if (!photo) {
           if (!id) return false
           return `<img id="${id}" src="${escape(href)}" alt="${escape(text)}"` +
-            (title ? ` title="${escape(title)}"` : '') + ' loading="lazy" decoding="async" />'
+            (title ? ` title="${escape(title)}"` : '') + ' decoding="async" />'
         }
         return (
           `<img id="${id}" src="${photo.src}" srcset="${photo.srcset}" sizes="(max-width: 40rem) 100vw, 48rem" ` +

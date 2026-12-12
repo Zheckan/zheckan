@@ -78,3 +78,5 @@ confusion, and non-obvious constraints.
   `view-transition-name: none` on the root, so the page stays live and only the named parts animate.
 - Reparenting a dragged photo with `prose.append(photo)` clears pointer capture in Chrome. Capture the
   pointer again after moving the element or the next move and release can go to the text underneath it.
+- In phone-sized Chrome a distant Markdown photo without width and height occupied 0 × 0 pixels until
+  it loaded. Only lazy-load article images whose dimensions the build knows, so jumps and drags have a target.
