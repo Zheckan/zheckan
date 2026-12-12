@@ -1608,3 +1608,24 @@ body:has(> .flock) {
   text-align: left;
 }
 .projects time:has(.project-start) { max-width: 33%; }
+
+.revised { position: relative; }
+.revision {
+  position: absolute;
+  inset: 0 100% auto auto;
+  width: 22px;
+  min-height: 2.4em;
+  height: 100%;
+  border: none;
+  padding: 0;
+  background: linear-gradient(var(--muted),var(--muted)) center / 2px 100% no-repeat;
+  cursor: pointer;
+}
+.previous-copy {
+  display: block;
+  margin-top: .5em;
+  font: italic .93em/1.5 var(--serif);
+  color: var(--muted);
+}
+.previous-copy[hidden], .flowing .revision, .flowing .previous-copy { display: none; }
+@media print { .revision, .previous-copy { display: none; } }

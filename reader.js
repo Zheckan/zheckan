@@ -862,3 +862,52 @@ if (location.pathname.startsWith('/projects/')) {
     date.replaceChildren(toggle)
   }
 }
+
+// Compare prose only. Each page keeps at most one bounded snapshot in this browser.
+// A paragraph that moved unchanged is still familiar. Don't pair unrelated text after an insertion.
+function compareEdition() {
+  const key = 'read-copy:' + location.pathname
+  const paragraphs = [...prose.querySelectorAll(':scope > p')].filter(p => !p.querySelector('img, input, button, output'))
+  const copy = paragraphs.map(p => p.textContent.trim()).slice(0, 100)
+  const current = JSON.stringify(copy)
+  if (current.length > 50000) return
+  const sample = location.hash === '#previous-edition' && location.pathname === '/projects/zheckan-com/'
+  let previous
+  if (sample) {
+    previous = [...copy]
+    previous[0] = 'This site: a photo, a markdown blog, and birds on the 404 page.'
+  } else {
+    try {
+      previous = JSON.parse(localStorage.getItem(key))
+      localStorage.setItem(key, current)
+    } catch { return }
+  }
+  if (!Array.isArray(previous) || previous.some(line => typeof line !== 'string')) return
+  const known = new Set(previous)
+  const now = new Set(copy)
+  for (const [i, line] of copy.entries()) {
+    if (known.has(line)) continue
+    const old = previous[i]
+    // Show exact wording only when the pairing is unambiguous.
+    const changed = old && !now.has(old) && previous.length === copy.length &&
+      (!i || previous[i - 1] === copy[i - 1]) && previous[i + 1] === copy[i + 1]
+    const marker = document.createElement('button')
+    marker.type = 'button'
+    marker.className = 'revision'
+    marker.setAttribute('aria-label', changed ? 'Show previous wording' : 'New since your last visit')
+    marker.setAttribute('aria-expanded', 'false')
+    const note = document.createElement('span')
+    note.className = 'previous-copy'
+    note.textContent = changed ? (sample ? 'Sample earlier wording — ' : 'Previously — ') + old : 'New or revised since your last visit.'
+    note.hidden = true
+    marker.onclick = () => {
+      note.hidden = !note.hidden
+      marker.setAttribute('aria-expanded', String(!note.hidden))
+    }
+    const paragraph = paragraphs[i]
+    paragraph.classList.add('revised')
+    paragraph.prepend(marker)
+    paragraph.append(note)
+  }
+}
+if (prose) compareEdition()
