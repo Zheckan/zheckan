@@ -803,30 +803,6 @@ let manager
 try { manager = localStorage.getItem('package-manager') } catch {}
 chooseManager(manager)
 
-// Reapply a historical layout to today's copy, without overwriting saved reading preferences.
-if (prose && document.querySelector('.date time')) {
-  const versions = document.createElement('details')
-  versions.className = 'editions'
-  versions.innerHTML = '<summary>Earlier layouts</summary><label><input type="range" min="0" max="2" value="2" aria-label="Reader edition"><output>Today</output></label>'
-  document.querySelector('.date').after(versions)
-  const dial = versions.querySelector('input')
-  function browseEdition() {
-    const n = dial.valueAsNumber
-    const name = ['First blog · 708fb55', 'First reader · f3c16db', 'Today'][n]
-    versions.querySelector('output').textContent = name
-    dial.setAttribute('aria-valuetext', name)
-    root.dataset.edition = ['first', 'early', 'today'][n]
-    placeNotes()
-  }
-  dial.oninput = browseEdition
-  versions.ontoggle = () => {
-    if (!versions.open) {
-      dial.value = 2
-      browseEdition()
-    }
-  }
-}
-
 addEventListener('beforeprint', () => {
   if (outline.open) root.classList.remove('outline')
   root.classList.remove('focusing')

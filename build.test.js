@@ -375,3 +375,16 @@ test('the contact sheet links only published local photos to their own paragraph
   ])
   assert.match(await read(root, 'blog/row/index.html'), /id="frame-1"/)
 })
+
+test('the gallery includes inline and adjacent photos across articles, with a link for each occurrence', async () => {
+  const root = await site({
+    winter: { 'index.md': '---\ntitle: Snow\ndate: 2026-01-02\n---\n\nHere ![Ice](ice.jpg) and ![Snow](snow.jpg).\n\n![Again](ice.jpg)' },
+    summer: { 'index.md': '---\ntitle: Sea\ndate: 2026-07-01\n---\n\n![Sea](sea.jpg)' },
+  })
+  await build({ root })
+  const frames = JSON.parse(await read(root, 'frames.json'))
+  assert.deepEqual(frames.map(f => [f.title, f.id, f.alt]), [
+    ['Sea', 'frame-1', 'Sea'], ['Snow', 'frame-1', 'Ice'], ['Snow', 'frame-2', 'Snow'], ['Snow', 'frame-3', 'Again'],
+  ])
+  for (const { path, id } of frames) assert.ok((await read(root, path.slice(1) + 'index.html')).includes('id="' + id + '"'))
+})
