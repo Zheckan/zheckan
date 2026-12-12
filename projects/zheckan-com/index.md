@@ -59,3 +59,21 @@ The birds still have a place of their own. [Visit the missing page](/404.html) a
 
 <link rel="stylesheet" href="study.css">
 <script type="module" src="study.js"></script>
+
+## The two pieces
+
+For a separate experiment with movable text and build-time photos, these are the two packages to start with. Tap the package manager in either command to change both.
+
+```managers
+pnpm add @chenglou/pretext
+npm install @chenglou/pretext
+yarn add @chenglou/pretext
+bun add @chenglou/pretext
+```
+
+```managers
+pnpm add sharp
+npm install sharp
+yarn add sharp
+bun add sharp
+```

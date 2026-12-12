@@ -1498,3 +1498,14 @@ body:has(> .flock) {
 .aside-note:has(time) .aside-number { display: none !important; }
 .aside-note time { display: block; font-size: .88em; margin-bottom: .35em; }
 .aside-mark:has(+ .aside-note time) { padding-inline: .62em; white-space: nowrap; }
+
+.manager {
+  padding: 0;
+  background: none;
+  border: none;
+  border-bottom: 1px dotted currentColor;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.prose pre:has(.manager) { padding-top: 2rem; }
