@@ -214,7 +214,7 @@
         { passive: false },
       )
     </script>
-    <figure id="print" hidden>
+    <figure id="print" aria-hidden="true">
       <img alt="" draggable="false">
       <figcaption></figcaption>
     </figure>
@@ -241,7 +241,7 @@
         const base = current.file.split('.')[0]
         picture.src = '/img/bg/' + base + '-2880.webp'
         printView.querySelector('figcaption').textContent = exposures[base] ?? base
-        printView.hidden = false
+        printView.ariaHidden = 'false'
         pan(x)
       }
       function pan(x) {
@@ -251,7 +251,7 @@
       }
       function release() {
         clearTimeout(hold)
-        printView.hidden = true
+        printView.ariaHidden = 'true'
       }
       addEventListener('pointerdown', event => {
         if (!event.isPrimary) return release()
@@ -259,7 +259,7 @@
         hold = setTimeout(() => reveal(event.clientX), 360)
       })
       addEventListener('pointermove', event => {
-        if (!printView.hidden && event.isPrimary && startX != null) pan(event.clientX)
+        if (printView.ariaHidden === 'false' && event.isPrimary && startX != null) pan(event.clientX)
       })
       for (const type of ['pointerup', 'pointercancel', 'blur', 'pagehide']) addEventListener(type, release)
       addEventListener('keydown', event => {
