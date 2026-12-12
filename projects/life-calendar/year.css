@@ -1,0 +1,42 @@
+#year {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  align-items: center;
+  font: 14px/1.5 var(--mono);
+  margin: 1.6rem 0;
+}
+.lock-screen {
+  position: relative;
+  width: min(100%, 188px);
+  aspect-ratio: 1290 / 2796;
+  margin-inline: auto;
+  border-radius: 27px;
+  background: #171715;
+  color: #f5f4ed;
+  text-align: center;
+  overflow: hidden;
+  user-select: none;
+  font: 500 11px/1 var(--sans);
+}
+.lock-screen output { display: block; margin-top: 21%; }
+.lock-screen strong { font-size: 47px; letter-spacing: -.05em; }
+#year canvas { position: absolute; touch-action: none; cursor: grab; }
+#year canvas:active { cursor: grabbing; }
+.calendar-controls { flex: 1 1 185px; }
+.calendar-controls label {
+  display: grid;
+  grid-template-columns: 4em 1fr;
+  align-items: center;
+  min-height: 44px;
+}
+.calendar-controls input { width: 100%; min-width: 0; font: inherit; accent-color: var(--fg); }
+.calendar-controls button {
+  background: none;
+  color: inherit;
+  font: inherit;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  padding: .6rem 0;
+  cursor: pointer;
+}
