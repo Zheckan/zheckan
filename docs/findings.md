@@ -76,5 +76,7 @@ confusion, and non-obvious constraints.
 - A view transition that captures the whole page (the default `root` name) leaves the area under Safari's bars
   black on iPhone while it runs, since its snapshot covers only the screen between the bars. The homepage sets
   `view-transition-name: none` on the root, so the page stays live and only the named parts animate.
+- Reparenting a dragged photo with `prose.append(photo)` clears pointer capture in Chrome. Capture the
+  pointer again after moving the element or the next move and release can go to the text underneath it.
 - In phone-sized Chrome a distant Markdown photo without width and height occupied 0 × 0 pixels until
   it loaded. Only lazy-load article images whose dimensions the build knows, so jumps and drags have a target.
