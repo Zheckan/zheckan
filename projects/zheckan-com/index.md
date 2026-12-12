@@ -43,6 +43,8 @@ On a narrow screen, the middle of this photograph misses the cars. The strip mar
 
 <label class="study"><input type="checkbox" id="lines"> Show the text rectangles</label>
 
+Each rectangle follows one line of type. Move the photograph through the text to see a single line split into two.
+
 ![Mountains beyond the trees](/img/bg/mountain-1280.webp)
 
 Pick up this photograph and move it over this paragraph. On a phone, hold it for a moment first. The space it leaves behind closes up and the text has to find a way around it. Try moving it a few pixels at a time near the edge of a line.
