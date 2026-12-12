@@ -48,7 +48,16 @@
       const choices = fitting.length > 0 ? fitting : photos
 
       if (choices.length > 0) {
-        const { file, ratio, focus = 0.5, caption = '' } = choices[Math.floor(Math.random() * choices.length)]
+        // A trip to a post and back belongs to the same visit. A direct visit or reload starts a new one.
+        let remembered
+        try {
+          const returning = performance.getEntriesByType('navigation')[0]?.type === 'back_forward'
+          if (returning || document.referrer.startsWith(location.origin + '/')) {
+            remembered = choices.find(photo => photo.file === sessionStorage.getItem('home-frame'))
+          }
+        } catch {}
+        const { file, ratio, focus = 0.5, caption = '' } = remembered ?? choices[Math.floor(Math.random() * choices.length)]
+        try { sessionStorage.setItem('home-frame', file) } catch {}
         // Past 2x, a darkened photo looks no sharper, and costs a lot more to download.
         const density = Math.min(devicePixelRatio || 1, 2)
         const name = file.replace(/\.\w+$/, '')
