@@ -83,8 +83,8 @@
   </head>
   <body>
     <main>
-      <p class="nick">Zheckan</p>
-      <h1 id="name">Yevhenii Zhaivoronok</h1>
+      <p class="nick">Zheckan <button type="button" id="spelling" lang="uk" hidden>Українською</button></p>
+      <h1><button id="name" type="button" aria-describedby="spelling">Yevhenii Zhaivoronok</button></h1>
       <div class="about" id="about">
         <p class="intro">Full-stack developer with a BSc in Computer Science (AI/ML) from the Polish-Japanese Academy of Information Technology.</p>
 
@@ -163,7 +163,20 @@
       }
       mark()
       for (const button of buttons) button.addEventListener('click', () => show(button.dataset.show))
-      document.getElementById('name').addEventListener('click', () => show('about'))
+      const nameButton = document.getElementById('name')
+      const spelling = document.getElementById('spelling')
+      spelling.hidden = false
+      spelling.onclick = () => nameButton.click()
+      const latin = nameButton.textContent
+      nameButton.addEventListener('click', () => {
+        if (root.dataset.show !== 'about') return show('about')
+        const ukrainian = nameButton.lang !== 'uk'
+        nameButton.lang = ukrainian ? 'uk' : 'en'
+        spelling.lang = ukrainian ? 'en' : 'uk'
+        spelling.textContent = ukrainian ? 'In English' : 'Українською'
+        nameButton.textContent = ukrainian ? 'Євгеній Жайворонок' : latin
+        fit()
+      })
       addEventListener('keydown', (event) => event.key === 'Escape' && show('about'))
       addEventListener('resize', fit)
     </script>

@@ -1424,3 +1424,31 @@ body:has(> .flock) {
   /* Keep the frame painted until the return fade finishes. */
   #print[aria-hidden='true'] { transition: opacity 220ms ease-out, visibility 0s 220ms; }
 }
+
+#spelling {
+  margin-left: .5em;
+  padding: .65em .2em;
+  margin-block: -.65em;
+  font: 500 .81rem var(--mono);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: .3em;
+  background: none;
+  border: none;
+  color: var(--fg);
+  text-shadow: inherit;
+  cursor: pointer;
+}
+[data-show]:not([data-show='about']) #spelling { display: none; }
+#name {
+  display: block;
+  background: none;
+  padding: 0;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-shadow: inherit;
+  text-align: left;
+  letter-spacing: inherit;
+  overflow-wrap: anywhere;
+}
