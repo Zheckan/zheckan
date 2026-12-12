@@ -802,3 +802,12 @@ function chooseManager(preference) {
 let manager
 try { manager = localStorage.getItem('package-manager') } catch {}
 chooseManager(manager)
+
+addEventListener('beforeprint', () => {
+  if (outline.open) root.classList.remove('outline')
+  root.classList.remove('focusing')
+})
+addEventListener('afterprint', () => {
+  root.classList.toggle('outline', outline.open)
+  root.classList.toggle('focusing', Boolean(focused))
+})

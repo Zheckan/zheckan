@@ -1537,3 +1537,64 @@ body:has(> .flock) {
   outline: 2px solid var(--bg);
   box-shadow: 0 5px 20px rgb(0 0 0 / 22%);
 }
+
+@media print {
+  @page {
+    margin: 20mm 21mm 23mm;
+    @bottom-left { content: 'zheckan.com'; font: 9pt monospace; color: #555; }
+    @bottom-right { content: counter(page) ' / ' counter(pages); font: 9pt monospace; }
+  }
+  :root:has(.page) {
+    --fg: #171717;
+    --bg: white;
+    --muted: #555;
+    --line: #bbb;
+    color-scheme: light;
+  }
+  .page { display: block; padding: 0; min-height: 0; }
+  .page .column { width: auto; margin: 0; font: 11pt/1.48 var(--serif); }
+  .page h1 { font-size: 25pt; overflow-wrap: anywhere; }
+  .page .perch { margin-bottom: 12pt; }
+  .page :is(.seat,.reader-toggle,.wire,.edge,.copy,.hud,.pinch-label,.editions,.minutes,.study,.wing-study,iframe) {
+    display: none !important;
+  }
+  .page .prose { margin-top: 16pt; }
+  .page .prose p { orphans: 3; widows: 3; }
+  .page :is(h1,h2,h3) { break-after: avoid; }
+  .page .prose :is(pre,img) { break-inside: avoid; max-height: 145mm; object-fit: contain; }
+  .page .prose pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .page .prose pre:has(.manager) { padding: .5em .75em; }
+  .page .prose > * + * { margin-top: .8em; }
+  .page .prose :is(h2,h3) { margin-top: 1.25em; }
+  .page .prose a[href^="http"]::after { content: ' (' attr(href) ')'; font: 8pt var(--mono); overflow-wrap: anywhere; }
+  .page .prose .aside .aside-note {
+    display: inline;
+    margin: 0;
+    float: none;
+    padding: 0;
+    border: 0;
+    font: italic 10pt var(--serif);
+  }
+  .page .aside-note::before { content: ' ('; }
+  .page .aside-note::after { content: ')'; }
+  .page .prose :is(.aside-number,.aside-mark) { display: none; }
+  .page .aside-note time { display: inline; }
+  .page .prose p[data-caption]::after {
+    display: block;
+    content: attr(data-caption);
+    font: italic 9pt/1.5 var(--serif);
+    color: #555;
+    margin-top: 4pt;
+    break-before: avoid;
+  }
+  .page .prose::after {
+    display: block;
+    content: '';
+    margin: 20pt auto;
+    width: 18pt;
+    height: 18pt;
+    background: black;
+    mask: url('/img/logo.svg') center / contain no-repeat;
+    print-color-adjust: exact;
+  }
+}
