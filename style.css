@@ -1561,6 +1561,9 @@ body:has(> .flock) {
   .page :is(h1,h2,h3) { break-after: avoid; }
   .page .prose :is(pre,img) { break-inside: avoid; max-height: 145mm; object-fit: contain; }
   .page .prose pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .page .prose pre:has(.manager) { padding: .5em .75em; }
+  .page .prose > * + * { margin-top: .8em; }
+  .page .prose :is(h2,h3) { margin-top: 1.25em; }
   .page .prose a[href^="http"]::after { content: ' (' attr(href) ')'; font: 8pt var(--mono); overflow-wrap: anywhere; }
   .page .prose .aside .aside-note {
     display: inline;
