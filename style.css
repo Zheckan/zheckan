@@ -1598,3 +1598,15 @@ body:has(> .flock) {
     print-color-adjust: exact;
   }
 }
+
+.project-start {
+  border: none;
+  border-bottom: 1px dotted var(--line);
+  padding: .25em 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.projects time:has(.project-start) { max-width: 33%; }
