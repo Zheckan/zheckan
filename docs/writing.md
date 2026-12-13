@@ -92,6 +92,12 @@ a decision or lets someone test the central claim.
 
 ## Check the result
 
+Run `pnpm check:markdown` to validate all posts and projects, including drafts. It checks metadata,
+side notes, command blocks, leftover markup and local links, images and anchors. It builds temporary
+copies of the published site and the draft preview, so a link from a published article to a draft
+fails. It leaves your preview alone and doesn’t contact external sites. CI runs it in **Build**.
+Use backticks around examples of the syntax to show them literally.
+
 Run `pnpm review posts/<slug>` for a post. The automated checks and this editorial review have
 different jobs. Preview the page at phone width and desktop, try the interaction you recommend,
 and verify that headings, notes, images and links still make sense with JavaScript unavailable.

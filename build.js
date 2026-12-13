@@ -40,7 +40,7 @@ import { backgroundPhoto, PHOTO, postPhoto, previewImage } from './images.js'
 
 // The address the site lives at. The feed, the sitemap and link previews need full links, because they're
 // opened outside the site. index.html has it too, in its link preview tags.
-const SITE_URL = 'https://zheckan.com'
+export const SITE_URL = 'https://zheckan.com'
 const DEFAULT_PREVIEW = '/img/og.jpg'
 const STATIC_FILES = ['index.html', '404.html', 'style.css', 'reader.js', 'photos.js', 'birds.js', 'favicon.svg', 'img']
 // Pretext lays text out around moved photos (photos.js). Its browser modules are served as they are.
@@ -49,8 +49,11 @@ const WORDS_PER_MINUTE = 220
 const LIST_MARKERS = /(<!-- posts:start -->)[\s\S]*?(<!-- posts:end -->)/
 const PROJECT_MARKERS = /(<!-- projects:start -->)[\s\S]*?(<!-- projects:end -->)/
 
+export const FRONTMATTER = /^---\n([\s\S]*?)\n---(?:\n|$)/
+
 export function parsePost(source, file) {
-  const match = source.replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/)
+  source = source.replace(/\r\n/g, '\n')
+  const match = source.match(FRONTMATTER)
   if (!match) throw new Error(`${file}: start the file with frontmatter between two --- lines`)
 
   const meta = {}
@@ -69,7 +72,7 @@ export function parsePost(source, file) {
   }
   // HTML comments are notes to self: they never reach the page, the feed or the reading time. Fenced code is
   // left as written, since a comment there is part of the example.
-  const body = match[2]
+  const body = source.slice(match[0].length)
     .split(/^(```[\s\S]*?^```|~~~[\s\S]*?^~~~)/m)
     .map((part, index) => (index % 2 ? part : part.replace(/<!--[\s\S]*?-->/g, '')))
     .join('')
@@ -80,8 +83,8 @@ export function parsePost(source, file) {
   }
 }
 
-export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } = {}) {
-  const out = join(root, 'dist')
+export async function build({ root = '.', drafts = false, siteUrl = SITE_URL, outputRoot = root } = {}) {
+  const out = join(outputRoot, 'dist')
   await rm(out, { recursive: true, force: true })
   await mkdir(out)
   for (const file of STATIC_FILES) await cp(join(root, file), join(out, file), { recursive: true })
@@ -160,7 +163,7 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } =
 }
 
 // Markdown with the post's photos drawn at the size each screen needs, and side notes. Other images render as written.
-function markdown(photos, indexPhoto) {
+export function markdown(photos = new Map(), indexPhoto = () => {}) {
   let notes = 0
   return new Marked({
     extensions: [
