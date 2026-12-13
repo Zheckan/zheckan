@@ -451,7 +451,7 @@ time {
 :root {
   --size: 18px;
   --measure: 32em;
-  --offset: 0;
+  --offset: 0.5;
   --text-font: var(--sans);
   --page-pad: clamp(16px, 6vw, 72px);
 }
