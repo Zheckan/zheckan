@@ -1,6 +1,6 @@
 # Writing for this site
 
-A field guide to the 19 portfolio experiments and the existing reader. PR numbers identify the
+A field guide to the portfolio experiments and the existing reader. PR numbers identify the
 experiments. An entry here doesn't mean it shipped. Check the current branch before recommending it.
 
 ## Review a draft
@@ -77,13 +77,12 @@ a decision or lets someone test the central claim.
 | Where | What to try | Editorial use |
 | --- | --- | --- |
 | [Homepage](../index.html) · #37, #38 | Hold empty space or Space to lift the overlay, drag to pan and release to return. Following the author link back keeps a fitting frame in the same tab. | Check the phone crop, exposure details and contrast. Leave location metadata out. |
-| About · #39 | Choose Українською beside the nickname, then In English. The name itself also switches on About. | Keep the name legible in both scripts. |
+| About · #39 | Tap the name on About to switch between English and Ukrainian. Tap again to switch back. | Keep the name legible in both scripts. Leave the switch unlabelled on screen as an Easter egg. |
 | [Shvyd](../projects/shvyd/index.md) · #40 | Compare the extension screenshot with selecting a word, then pressing Translate. | Explain the browser extension first. Identify the four-word local example. |
 | [Life Calendar](../projects/life-calendar/index.md) · #41 | Slide through days, move and size the grid, save the wallpaper. | Distinguish the downloaded image from the daily automation via Shortcuts or MacroDroid. |
 | [Coding coach](../projects/iwillnotpayforleetcodepremium/index.md) · #42 | Ask for hints one at a time. | Optional pattern for teaching a problem. The sample hints are handwritten. |
-| [Skellige](../projects/skellige/index.md) · #43 | Replay the two simulator clips. | Name the simulator and OS and explain what changed. The system chooses which activities appear. |
+| [Skellige](../projects/skellige/index.md) · #43 | Run your app alongside a helper. Compare the compact view with the attached and detached minimal views in the clips. | Explain what readers can still recognise when their app competes for space. Distinguish active timers from visible ones. |
 | [This website](../projects/zheckan-com/index.md) · #44 | Edit the perch, inspect ink and samples, drop seeds, scrub flight frames, mark the crop and outline text lines. | Pair an engineering detail with an observable result. The 404 page has the full flock. |
-| Website history · #52 | Earlier layouts compares two fixed designs on the website write-up alone. | A one-off illustration. No per-post editions to maintain. |
 | Project years · #54 | Tap the year for the date and elapsed time. The site also has a verified milestone. | Use the actual project start date. Only include milestones backed by evidence. |
 
 ## Check the result
