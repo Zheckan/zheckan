@@ -1,7 +1,7 @@
 ---
 title: shvyd
 date: 2026-10-02
-description: Translates the text you select, in a small popup beside it, in any Chromium browser.
+description: Select text in a Chromium browser and read the translation beside it.
 link: https://github.com/Zheckan/shvyd
 ---
 

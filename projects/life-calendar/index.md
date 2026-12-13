@@ -1,7 +1,7 @@
 ---
 title: life-calendar
 date: 2026-02-17
-description: A phone wallpaper with a dot for every day, updated daily.
+description: Watch the year fill in on your lock screen, one dot a day.
 link: https://life-on-the-grid.vercel.app/
 ---
 A wallpaper that fills in one dot every morning. I wanted weeks to start on Monday. That was enough of a reason to build a calendar.
