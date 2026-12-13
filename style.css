@@ -1555,7 +1555,7 @@ body:has(> .flock) {
   .page .column { width: auto; margin: 0; font: 11pt/1.48 var(--serif); }
   .page h1 { font-size: 25pt; overflow-wrap: anywhere; }
   .page .perch { margin-bottom: 12pt; }
-  .page :is(.seat,.reader-toggle,.wire,.edge,.copy,.hud,.pinch-label,.editions,.minutes,.study,.wing-study,iframe) {
+  .page :is(.seat,.reader-toggle,.wire,.edge,.copy,.hud,.pinch-label,.minutes,.study,.wing-study,iframe) {
     display: none !important;
   }
   .page .prose { margin-top: 16pt; }
