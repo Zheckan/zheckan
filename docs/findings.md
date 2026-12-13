@@ -80,3 +80,6 @@ confusion, and non-obvious constraints.
   pointer again after moving the element or the next move and release can go to the text underneath it.
 - In phone-sized Chrome a distant Markdown photo without width and height occupied 0 × 0 pixels until
   it loaded. Only lazy-load article images whose dimensions the build knows, so jumps and drags have a target.
+- The reader saves only non-default settings. Keep the initial CSS variables, checked controls in
+  `template.html` and `DEFAULTS` in `reader.js` in sync. A missing key also covers readers who
+  explicitly chose an old default, because the stored value is indistinguishable from a first visit.

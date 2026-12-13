@@ -59,7 +59,8 @@ bun add sharp
 ## What the reader does automatically
 
 - **Layout and focus.** Pinch to resize or carry the skylark. Drag a column edge on desktop.
-  Aa exposes the settings. Double-click a paragraph to focus, navigate with J/K or arrows and
+  The column starts centred on wide screens. Aa or a skylark drag changes its position for this
+  browser. Reset centres it again. Double-click a paragraph to focus, navigate with J/K or arrows and
   press Escape to leave. A return visit can restore the reading position. Keep paragraphs short
   enough to focus on one thought at a time.
 - **Progress · #46, #47.** Drag along the wire to peek, release to return or pull down to stay.
