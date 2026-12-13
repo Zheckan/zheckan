@@ -1,7 +1,7 @@
 ---
 title: zrub
 date: 2026-07-20
-description: Installs engineering guides, prompts and templates into a project, or reads them on the fly.
+description: Share coding agent instructions and CI guides across projects from the terminal.
 link: https://github.com/Zheckan/zrub
 draft: true
 ---

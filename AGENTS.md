@@ -34,6 +34,8 @@ The logo is the skylark in `img/logo.svg`.
 ## Development and verification
 
 - `pnpm test` runs every `*.test.js` with `node --test`.
+- `pnpm check:markdown` validates posts and projects, including drafts, against temporary builds.
+  CI runs it in the Build job before the production build.
 - `pnpm preview` serves the site with drafts on port 2442 and rebuilds on every page load.
   `pnpm preview:phone` also serves it to the Wi-Fi network. The owner often has their own preview running on
   2442; start yours with `PORT=2443`, and stop only that one when done (`lsof -ti tcp:2443 -sTCP:LISTEN | xargs kill`),

@@ -8,6 +8,7 @@ import sharp from 'sharp'
 
 import { build, parsePost, readingMinutes } from './build.js'
 import { BACKGROUND_HEIGHTS, BACKGROUND_WIDTHS, TALL } from './images.js'
+import { checkMarkdown } from './scripts/check-markdown.js'
 
 const photo = (width, height) =>
   sharp({ create: { width, height, channels: 3, background: '#777' } })
@@ -180,6 +181,22 @@ test('a project with a write-up gets a page; one without links straight out, in 
   assert.match(sitemap, /<loc>https:\/\/zheckan.com\/projects\/<\/loc>/)
   assert.match(sitemap, /<loc>https:\/\/zheckan.com\/projects\/zrub\/<\/loc>/)
   assert.doesNotMatch(sitemap, /projects\/shvyd/)
+})
+
+test('a project can show its live site and GitHub repository together under the title', async () => {
+  const root = await site({})
+  const dir = join(root, 'projects', 'calendar')
+  await mkdir(dir, { recursive: true })
+  await writeFile(join(dir, 'index.md'), `---
+title: Calendar
+date: 2026-02-17
+link: https://example.com/
+github: https://github.com/Zheckan/life-calendar
+---
+One dot a day.`)
+  await build({ root })
+  const page = await read(root, 'projects/calendar/index.html')
+  assert.ok(page.includes('</time> · <a href="https://example.com/">Website ↗</a> · <a href="https://github.com/Zheckan/life-calendar">GitHub ↗</a> · <span class="minutes"'))
 })
 
 test('the homepage asks only for photo sizes the build makes', async () => {
@@ -389,4 +406,122 @@ test('the gallery includes inline and adjacent photos across articles, with a li
   // Shared assets have no intrinsic size in the markup. Lazy loading would leave a zero-size target.
   assert.doesNotMatch(await read(root, 'blog/winter/index.html'), /<img[^>]+loading="lazy"/)
   for (const { path, id } of frames) assert.ok((await read(root, path.slice(1) + 'index.html')).includes('id="' + id + '"'))
+})
+
+test('Markdown checks use the reader syntax, ignore examples and preserve the working build', async () => {
+  const root = await site({
+    notes: {
+      'index.md': `---
+title: Notes
+date: 2024-02-29
+---
+
+Text((one (two) three)) ((@2026-03-01 Read [my slides](my%20slides.pdf).)) Ordinary ((a) b) stays.
+
+[Jump to the note](#note-1) and [visit the blog](/blog/?from=test).
+
+<!-- ![private](todo.jpg) ((unfinished -->
+\`((example\` and \`[link](missing)\`
+
+~~~md
+((unfinished
+![no](missing.jpg)
+~~~
+
+\`\`\`managers
+npm install sharp
+pnpm add sharp
+\`\`\`
+`,
+      'my slides.pdf': 'slides',
+    },
+  })
+  await mkdir(join(root, 'dist'))
+  await writeFile(join(root, 'dist/keep.txt'), 'existing preview')
+  assert.deepEqual(await checkMarkdown(root), { count: 1, errors: [] })
+  assert.equal(await read(root, 'keep.txt'), 'existing preview')
+})
+
+test('Markdown checks flag invalid metadata, unfinished markup and unusable command switches in drafts', async () => {
+  const root = await site({
+    draft: {
+      'index.md': `---
+title: Draft
+date: 2026-02-30
+draft: true
+draft: yes
+descripton: Typo
+---
+
+<!-- an author reminder -->
+Unclosed ((note
+
+((@2025-02-29 Invalid date))
+
+{{title}} and [unfinished](
+
+\`\`\`managers
+pnpm add sharp
+pnpm add marked
+\`\`\`
+
+~~~js
+unfinished
+`,
+    },
+    broken: { 'index.md': 'No frontmatter' },
+  })
+  const { errors } = await checkMarkdown(root)
+  const messages = errors.join('\n')
+  assert.match(messages, /broken\/index.md:1: .*frontmatter/)
+  assert.match(messages, /draft\/index.md:3: .*real date/)
+  assert.match(messages, /:5: Duplicate field/)
+  assert.match(messages, /:5: draft must be/)
+  assert.match(messages, /:6: Unknown field/)
+  assert.match(messages, /:10: Malformed side note/)
+  assert.match(messages, /:12: Expected a dated note/)
+  assert.match(messages, /:14: Unprocessed markup/)
+  assert.match(messages, /:18: Duplicate package manager/)
+  assert.match(messages, /:21: Unclosed code fence/)
+})
+
+test('Markdown checks resolve local links, anchors and images against preview and published routes', async () => {
+  const root = await site({
+    public: {
+      'index.md': `---
+title: Published
+date: 2026-04-04
+---
+
+[Private](/blog/private/) [Missing](https://zheckan.com/unknown)
+![Missing](missing.jpg)
+[Bad fragment](#nowhere)
+[Working](/projects/demo/#target)
+[Remote](https://example.invalid/no-network)
+[Bad URL](http://)
+Unfinished ((note
+`,
+    },
+    private: { 'index.md': '---\ntitle: Private\ndate: 2026-04-04\ndraft: true\n---\n\n[Self](/blog/private/)\n\n![Oops](draft.png)' },
+  })
+  await mkdir(join(root, 'projects/demo'), { recursive: true })
+  await writeFile(join(root, 'projects/demo/index.md'), `---
+title: Demo
+date: 2026-04-01
+github: https://github.com/Zheckan/demo
+---
+
+<div id="target"><img src="absent.webp"></div>
+`)
+  const { errors } = await checkMarkdown(root)
+  assert.deepEqual(errors.sort(), [
+    'posts/private/index.md:9: Missing image "draft.png".',
+    'posts/public/index.md:6: Broken internal link "/blog/private/".',
+    'posts/public/index.md:6: Broken internal link "https://zheckan.com/unknown".',
+    'posts/public/index.md:7: Missing image "missing.jpg".',
+    'posts/public/index.md:8: Missing anchor "#nowhere".',
+    'posts/public/index.md:11: Invalid URL "http://".',
+    'posts/public/index.md:12: Malformed side note near "((".',
+    'projects/demo/index.md:7: Missing image "absent.webp".',
+  ].sort())
 })
