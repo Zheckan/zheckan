@@ -162,7 +162,7 @@ test('a project with a write-up gets a page; one without links straight out, in 
 
   const list = await read(root, 'projects/index.html')
   assert.match(list, /<h1>Projects<\/h1>/)
-  assert.deepEqual([...list.matchAll(/<time>(\d{4})<\/time>/g)].map(([, year]) => year), ['2026', '2026', '2025'])
+  assert.deepEqual([...list.matchAll(/<time datetime="[\d-]+">(\d{4})<\/time>/g)].map(([, year]) => year), ['2026', '2026', '2025'])
   assert.match(list, /<a href="\/projects\/zrub\/">zrub<\/a><small>Guides &amp; prompts.<\/small>/)
   assert.match(list, /<a href="https:\/\/github.com\/Zheckan\/shvyd" target="_blank" rel="noopener">shvyd<span class="out" aria-hidden="true">↗<\/span><\/a><small>Translates &lt;selected&gt; text.<\/small>/)
   assert.match(list, /<a href="https:\/\/example.com\/" target="_blank" rel="noopener">Half done<span class="out" aria-hidden="true">↗<\/span><\/a>/)

@@ -268,7 +268,7 @@ function projectList(projects) {
     const link = hasPage(project)
       ? `<a href="/projects/${project.slug}/">${name}</a>`
       : `<a href="${escape(project.link)}" target="_blank" rel="noopener">${name}<span class="out" aria-hidden="true">↗</span></a>`
-    return `  <li><time>${project.date.slice(0, 4)}</time><span>${link}<small>${escape(project.description)}</small></span></li>`
+    return `  <li><time datetime="${project.date}">${project.date.slice(0, 4)}</time><span>${link}<small>${escape(project.description)}</small></span></li>`
   })
   return `<ul class="posts projects">\n${items.join('\n')}\n</ul>`
 }
