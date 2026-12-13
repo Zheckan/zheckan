@@ -1424,3 +1424,16 @@ body:has(> .flock) {
   /* Keep the frame painted until the return fade finishes. */
   #print[aria-hidden='true'] { transition: opacity 220ms ease-out, visibility 0s 220ms; }
 }
+
+#name {
+  display: block;
+  background: none;
+  padding: 0;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-shadow: inherit;
+  text-align: left;
+  letter-spacing: inherit;
+  overflow-wrap: anywhere;
+}
