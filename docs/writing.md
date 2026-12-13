@@ -72,6 +72,10 @@ bun add sharp
 
 ## Project examples and homepage details
 
+For a project with a live site and a public repository, put the live URL in `link:` and the
+repository URL in `github:`. The write-up shows both under the title. With only one destination,
+use `link:` alone. Projects without a write-up go straight to `link:` from the list.
+
 Each demo lives beside its [project Markdown](../projects/). Borrow a pattern only when it explains
 a decision or lets someone test the central claim.
 

@@ -182,6 +182,22 @@ test('a project with a write-up gets a page; one without links straight out, in 
   assert.doesNotMatch(sitemap, /projects\/shvyd/)
 })
 
+test('a project can show its live site and GitHub repository together under the title', async () => {
+  const root = await site({})
+  const dir = join(root, 'projects', 'calendar')
+  await mkdir(dir, { recursive: true })
+  await writeFile(join(dir, 'index.md'), `---
+title: Calendar
+date: 2026-02-17
+link: https://example.com/
+github: https://github.com/Zheckan/life-calendar
+---
+One dot a day.`)
+  await build({ root })
+  const page = await read(root, 'projects/calendar/index.html')
+  assert.ok(page.includes('</time> · <a href="https://example.com/">Website ↗</a> · <a href="https://github.com/Zheckan/life-calendar">GitHub ↗</a> · <span class="minutes"'))
+})
+
 test('the homepage asks only for photo sizes the build makes', async () => {
   const homepage = await readFile(new URL('index.html', import.meta.url), 'utf8')
   assert.ok(homepage.includes(`fit([${BACKGROUND_HEIGHTS.join(', ')}]`))

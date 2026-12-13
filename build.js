@@ -27,7 +27,8 @@
 //
 // A project is projects/<slug>/index.md, written like a post: its title is the project's name, its date is when
 // it started (the lists show the year, newest first), its description is the one line about it, and `link:` is
-// where it lives, such as its GitHub repository. With text under the frontmatter it gets a page of its own at
+// where it lives. Add `github:` for a repository link beside the live site on the project page.
+// With text under the frontmatter it gets a page of its own at
 // /projects/<slug>/, with photos and side notes like a post; without, the lists link straight to `link:`, in a new
 // tab. `draft: true` keeps the page out of the build, but still lists the project. Projects fill the homepage's
 // corner and the /projects/ page.
@@ -72,7 +73,11 @@ export function parsePost(source, file) {
     .split(/^(```[\s\S]*?^```|~~~[\s\S]*?^~~~)/m)
     .map((part, index) => (index % 2 ? part : part.replace(/<!--[\s\S]*?-->/g, '')))
     .join('')
-  return { title: meta.title, date: meta.date, description: meta.description ?? '', link: meta.link ?? '', draft: meta.draft === 'true', soon: meta.soon === 'true', body }
+  return {
+    title: meta.title, date: meta.date, description: meta.description ?? '',
+    link: meta.link ?? '', github: meta.github ?? '',
+    draft: meta.draft === 'true', soon: meta.soon === 'true', body,
+  }
 }
 
 export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } = {}) {
@@ -106,8 +111,13 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } =
     .map((project) => (project.draft && !drafts ? { ...project, body: '' } : project))
     .sort((a, b) => b.date.localeCompare(a.date))
   for (const project of projects.filter(hasPage)) {
-    const where = project.link ? ` · <a href="${escape(project.link)}">${escape(project.link.replace(/^https?:\/\//, ''))} ↗</a>` : ''
-    await page('projects', project, `<time datetime="${project.date}">${project.date.slice(0, 4)}</time>${where}`)
+    const meta = [`<time datetime="${project.date}">${project.date.slice(0, 4)}</time>`]
+    if (project.link) {
+      const label = project.github ? 'Website' : project.link.replace(/^https?:\/\//, '')
+      meta.push(`<a href="${escape(project.link)}">${escape(label)} ↗</a>`)
+    }
+    if (project.github) meta.push(`<a href="${escape(project.github)}">GitHub ↗</a>`)
+    await page('projects', project, meta.join(' · '))
   }
 
   const blogIndex = fill(template, {
