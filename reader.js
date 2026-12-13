@@ -503,13 +503,49 @@ const total = Number(minutes?.dataset.minutes)
 const words = blocks.map((block) => block.textContent.split(/\s+/).filter(Boolean).length)
 const allWords = words.reduce((sum, count) => sum + count, 0)
 
+// Only count plausible forward progress while the tab is visible. Keep a single blended speed locally.
+let pace = 220
+let sample
+let clockMode = 0
+try {
+  const saved = Number(localStorage.getItem('reading-wpm'))
+  if (saved >= 80 && saved <= 550) pace = saved
+} catch {}
+function learnSpeed(index) {
+  if (document.hidden || outline.open || root.classList.contains('peeking')) {
+    sample = null
+    return
+  }
+  const now = performance.now()
+  if (sample && sample.index === index) return
+  if (sample && index > sample.index) {
+    const elapsed = now - sample.time
+    const count = words.slice(sample.index, index).reduce((a, b) => a + b, 0)
+    const rate = count * 60000 / elapsed
+    if (elapsed > 5000 && elapsed < 90000 && rate >= 80 && rate <= 550) {
+      pace = Math.round(pace * .85 + rate * .15)
+      try { localStorage.setItem('reading-wpm', pace) } catch {}
+    }
+  }
+  sample = { index, time: now }
+}
+document.addEventListener('visibilitychange', () => { sample = null })
+
 function timeLeft() {
-  if (scrollY + innerHeight >= root.scrollHeight - 40) return 'Finished'
-  // A paragraph counts as read once it has passed the top third of the screen.
-  const unread = blocks.reduce((sum, block, index) => sum + (block.getBoundingClientRect().bottom > innerHeight * 0.3 ? words[index] : 0), 0)
-  if (unread === allWords) return `${total} min read`
-  const left = Math.round((total * unread) / allWords)
-  return left < 1 ? 'Under a minute left' : `${left} min left`
+  const index = blocks.findIndex(block => block.getBoundingClientRect().bottom > innerHeight * .3)
+  if (index < 0 || (scrollY > 0 && scrollY + innerHeight >= root.scrollHeight - 40)) return 'Finished'
+  learnSpeed(index)
+  const next = blocks.findIndex((block, i) => i > index && headings.includes(block))
+  const section = clockMode === 2 && next !== -1
+  const unread = words.slice(index, section ? next : undefined).reduce((a, b) => a + b, 0)
+  const duration = unread / pace
+  if (clockMode === 1) {
+    const finish = new Date(Date.now() + 60000 * duration)
+    return 'Finish by ' + finish.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  }
+  const estimate = duration < 1 ? '<1 min' : Math.ceil(duration) + ' min'
+  if (clockMode === 2) return estimate + (section ? ' to next section' : ' to end')
+  return estimate + (index === 0 ? ' read' : ' left')
 }
 
 let progressFrame
@@ -522,11 +558,26 @@ function progress() {
   const text = timeLeft()
   const label = wire.querySelector('.remaining')
   if (text !== shown) shown = minutes.textContent = label.textContent = text
-  label.classList.toggle('before', read > 0.7)
+  label.classList.toggle('before', read > 0.5)
 }
 
 if (prose && minutes && allWords > 0) {
   wire.hidden = false
+  for (const control of [minutes, wire.querySelector('.remaining')]) {
+    control.tabIndex = 0
+    control.setAttribute('role', 'button')
+    control.title = 'Switch between time left, finish time and next section'
+    control.onclick = () => {
+      clockMode = (clockMode + 1) % 3
+      progress()
+    }
+    control.onkeydown = event => {
+      if (event.key !== 'Enter' && event.key !== ' ') return
+      event.preventDefault()
+      control.click()
+    }
+  }
+  setInterval(() => { if (!document.hidden && clockMode === 1) progress() }, 30000)
   // The wire shows only after the perch, with the skylark on it, has scrolled out of sight.
   new IntersectionObserver(([entry]) => root.classList.toggle('aloft', !entry.isIntersecting)).observe(column.querySelector('.perch'))
   addEventListener('scroll', () => (progressFrame ??= requestAnimationFrame(progress)), { passive: true })
