@@ -87,14 +87,16 @@ test('a small photo is never enlarged', async () => {
   assert.match(page, /width="800" height="600"/)
 })
 
-test('each post has a link preview, with its first photo when it has one', async () => {
+test('every page has a link preview card, with its own photo framed or a homepage photo behind the text', async () => {
   const root = await site({
     withPhoto: {
       'index.md': '---\ntitle: With a photo\ndate: 2026-11-20\ndescription: Notes from the stage.\n---\n\n![Stage](stage.jpg)\n',
-      'stage.jpg': await photo(2000, 1500),
+      'stage.jpg': await sharp({ create: { width: 2000, height: 1500, channels: 3, background: '#c00' } }).jpeg().toBuffer(),
     },
     plain: { 'index.md': '---\ntitle: Plain\ndate: 2026-11-19\n---\n\nWords.\n' },
   })
+  await mkdir(join(root, 'img/bg'))
+  await writeFile(join(root, 'img/bg/sky.jpg'), await sharp({ create: { width: 1600, height: 900, channels: 3, background: '#36c' } }).jpeg().toBuffer())
   await build({ root, siteUrl: 'https://example.com' })
 
   const page = await read(root, 'blog/withPhoto/index.html')
@@ -103,10 +105,53 @@ test('each post has a link preview, with its first photo when it has one', async
   assert.match(page, /<meta property="og:description" content="Notes from the stage." \/>/)
   assert.match(page, /<meta property="og:type" content="article" \/>/)
   assert.match(page, /<meta property="og:image" content="https:\/\/example.com\/blog\/withPhoto\/preview.jpg" \/>/)
-  const preview = await sharp(join(root, 'dist/blog/withPhoto/preview.jpg')).metadata()
-  assert.deepEqual([preview.width, preview.height], [1200, 630])
+  assert.match(page, /<meta property="og:image:width" content="1200" \/>\s*<meta property="og:image:height" content="630" \/>/)
+  assert.match(await read(root, 'blog/plain/index.html'), /<meta property="og:image" content="https:\/\/example.com\/blog\/plain\/preview.jpg" \/>/)
+  assert.match(await read(root, 'blog/index.html'), /<meta property="og:image" content="https:\/\/example.com\/blog\/preview.jpg" \/>/)
 
-  assert.match(await read(root, 'blog/plain/index.html'), /<meta property="og:image" content="https:\/\/example.com\/img\/og.jpg" \/>/)
+  const pixel = async (path, left, top) => [...(await sharp(join(root, 'dist', path)).extract({ left, top, width: 1, height: 1 }).raw().toBuffer())]
+  for (const path of ['blog/withPhoto/preview.jpg', 'blog/plain/preview.jpg', 'blog/preview.jpg', 'img/og.jpg']) {
+    const { width, height } = await sharp(join(root, 'dist', path)).metadata()
+    assert.deepEqual([width, height], [1200, 630], path)
+  }
+  // The post's own photo, in colour, in a frame on the right, with the dark card around it.
+  const [red, green] = await pixel('blog/withPhoto/preview.jpg', 900, 315)
+  assert.ok(red > 150 && green < 60, `framed photo is ${red}, ${green}`)
+  assert.ok((await pixel('blog/withPhoto/preview.jpg', 1190, 10)).every((value) => value < 30))
+  // A homepage photo behind the text, in black and white with a warm tone, like the homepage.
+  const [r, g, b] = await pixel('blog/plain/preview.jpg', 1190, 10)
+  assert.ok(r > 60 && r >= g && g >= b && r - b < 30, `backdrop is ${r}, ${g}, ${b}`)
+})
+
+test('a heading gets an id from its words, so a link can lead to its section', async () => {
+  const root = await site({
+    talk: {
+      'index.md': `---
+title: Talk
+date: 2026-11-20
+---
+
+[Skip to the talks](#the-talks)
+
+## The talks
+
+## What I'm taking home
+
+<div id="extras"></div>
+
+## Extras
+
+## The talks
+`,
+    },
+  })
+  await build({ root })
+  const page = await read(root, 'blog/talk/index.html')
+  assert.match(page, /<h2 id="the-talks">The talks<\/h2>/)
+  assert.match(page, /<h2 id="what-im-taking-home">What I&#39;m taking home<\/h2>/)
+  assert.match(page, /<h2 id="extras-2">Extras<\/h2>/)
+  assert.match(page, /<h2 id="the-talks-2">The talks<\/h2>/)
+  assert.deepEqual((await checkMarkdown(root)).errors, [])
 })
 
 test('search engines get a sitemap of every published page, and robots.txt points to it', async () => {

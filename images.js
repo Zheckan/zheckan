@@ -14,12 +14,10 @@ export const POST_WIDTHS = [640, 1024, 1600]
 export const BACKGROUND_WIDTHS = [1280, 1920, 2880]
 export const BACKGROUND_HEIGHTS = [1000, 1600, 2400]
 export const TALL = 0.75
-// Link previews on LinkedIn, Messages and the like are 1200×630.
-const PREVIEW = { width: 1200, height: 630 }
-
 export const PHOTO = /\.(jpe?g|png|webp)$/i
 
-async function cached(root, input, recipe, make) {
+// Runs make() unless the same input and recipe were made before. cards.js caches link preview cards here too.
+export async function cached(root, input, recipe, make) {
   const key = createHash('sha1').update(input).update(JSON.stringify(recipe)).update(sharp.versions.vips).digest('hex')
   const file = join(root, 'node_modules', '.cache', 'zheckan-images', key)
   try {
@@ -53,15 +51,6 @@ export async function postPhoto(root, source, outDir, name) {
     width: largest.width,
     height: Math.round((largest.width * height) / width),
   }
-}
-
-// The link preview image for a post: its first photo, cropped to 1200×630.
-export async function previewImage(root, source, outFile) {
-  const input = await readFile(source)
-  const output = await cached(root, input, { kind: 'preview' }, () =>
-    sharp(input).rotate().resize({ ...PREVIEW, fit: 'cover' }).jpeg({ quality: 82, mozjpeg: true }).toBuffer(),
-  )
-  await writeFile(outFile, output)
 }
 
 // Every size of one homepage photo that index.html may ask for. Wide sizes are lower quality than post photos,

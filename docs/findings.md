@@ -88,3 +88,9 @@ confusion, and non-obvious constraints.
 - The reader saves only non-default settings. Keep the initial CSS variables, checked controls in
   `template.html` and `DEFAULTS` in `reader.js` in sync. A missing key also covers readers who
   explicitly chose an old default, because the stored value is indistinguishable from a first visit.
+- satori sizes its root as `content-box`, so a root at 100% width and height with padding comes out larger than
+  the card, and text anchored to its bottom falls off the image. `cards.js` sets `boxSizing: 'border-box'`.
+- sharp's own text rendering (`sharp({ text })`) crops each image to the ink, so lines of different words
+  don't share a baseline. That's why `cards.js` lays text out with satori instead.
+- Apps that show a link preview as a small thumbnail cut the 1200×630 card's sides to about 1.6:1. Text
+  within about 100px of the left edge gets cut off.
