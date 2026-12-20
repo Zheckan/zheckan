@@ -1,7 +1,7 @@
 ---
 title: skellige
 date: 2026-09-27
-description: Test your app’s Live Activity when other apps compete for the Dynamic Island.
+description: See how your Live Activity fits when another app shares the Dynamic Island.
 link: https://github.com/Zheckan/skellige
 ---
 

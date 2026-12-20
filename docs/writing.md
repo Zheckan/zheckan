@@ -59,10 +59,10 @@ bun add sharp
 ## What the reader does automatically
 
 - **Layout and focus.** Pinch to resize or carry the skylark. Drag a column edge on desktop.
-  The column starts centred on wide screens. Aa or a skylark drag changes its position for this
-  browser. Reset centres it again. Double-click a paragraph to focus, navigate with J/K or arrows and
-  press Escape to leave. A return visit can restore the reading position. Keep paragraphs short
-  enough to focus on one thought at a time.
+  The column starts centred at the Wide setting (39em) where space allows. The browser remembers
+  changes to width and position. Reset restores both defaults. Double-click a paragraph to focus,
+  navigate with J/K or arrows and press Escape to leave. A return visit can restore the reading
+  position. Keep paragraphs short enough to focus on one thought at a time.
 - **Progress · #46, #47.** Drag along the wire to peek, release to return or pull down to stay.
   Tap the time for the estimated finish or time to the next section. A local reading-speed
   estimate adapts with use. Natural section breaks make useful stopping points.
@@ -71,6 +71,10 @@ bun add sharp
   Use an explicit dated note when every reader should see an update.
 
 ## Project examples and homepage details
+
+For a project with a live site and a public repository, put the live URL in `link:` and the
+repository URL in `github:`. Both links appear under the title and open in a new tab.
+With only one destination, use `link:` alone. Projects without a write-up go straight to `link:` from the list.
 
 Each demo lives beside its [project Markdown](../projects/). Borrow a pattern only when it explains
 a decision or lets someone test the central claim.
@@ -87,6 +91,12 @@ a decision or lets someone test the central claim.
 | Project years · #54 | Tap the year for the date and elapsed time. The site also has a verified milestone. | Use the actual project start date. Only include milestones backed by evidence. |
 
 ## Check the result
+
+Run `pnpm check:markdown` to validate all posts and projects, including drafts. It checks metadata,
+side notes, command blocks, leftover markup and local links, images and anchors. It builds temporary
+copies of the published site and the draft preview, so a link from a published article to a draft
+fails. It leaves your preview alone and doesn’t contact external sites. CI runs it in **Build**.
+Use backticks around examples of the syntax to show them literally.
 
 Run `pnpm review posts/<slug>` for a post. The automated checks and this editorial review have
 different jobs. Preview the page at phone width and desktop, try the interaction you recommend,

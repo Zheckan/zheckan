@@ -1,10 +1,14 @@
 ---
 title: life-calendar
 date: 2026-02-17
-description: A phone wallpaper with a dot for every day, updated daily.
+description: Watch the year fill in on your lock screen, one dot a day.
 link: https://life-on-the-grid.vercel.app/
+github: https://github.com/Zheckan/life-calendar
 ---
-A wallpaper that fills in one dot every morning. I wanted weeks to start on Monday. That was enough of a reason to build a calendar.
+
+A silly project developed for a silly reason: a wallpaper that fills in one dot every morning.
+
+I just wanted a life calendar wallpaper with Monday as the start of the week, but [thelifecalendar.com](https://thelifecalendar.com) didn’t offer that option, and that pissed me off. That was reason enough to build a calendar, so here we are.
 
 <div id="year">
   <div class="lock-screen">
@@ -19,11 +23,7 @@ A wallpaper that fills in one dot every morning. I wanted weeks to start on Mond
   </div>
 </div>
 
-Slide through the days, resize the dots or drag the grid to move it. Saving gives you a single image without the clock. The date stays in your browser.
-
-## A new wallpaper every morning
-
-[Open Life Calendar](https://life-on-the-grid.vercel.app/), pick a layout and copy its wallpaper URL. Set up a daily automation in Shortcuts on iPhone or MacroDroid on Android to fetch that image and set it as your wallpaper.
+Slide through the days, resize the dots or drag the grid to move it. Saving gives you a single image without the clock. The date stays in your browser. [Open Life Calendar](https://life-on-the-grid.vercel.app/), pick a layout and copy its wallpaper URL. Set up a daily automation in Shortcuts on iPhone or MacroDroid on Android to fetch that image and set it as your wallpaper.
 
 The preview shows days. The full calendar can also show months, quarters, weeks of your life or a countdown to a deadline.
 

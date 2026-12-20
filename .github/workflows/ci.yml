@@ -43,5 +43,8 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Check Markdown
+        if: matrix.script == 'build'
+        run: pnpm check:markdown
       - name: ${{ matrix.name }}
         run: pnpm run ${{ matrix.script }}
