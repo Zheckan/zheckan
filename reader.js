@@ -458,7 +458,7 @@ const PLACE = `reading-place:${location.pathname}`
 const FORGET_AFTER = 60 * 24 * 60 * 60 * 1000
 
 function savePlace() {
-  if (outline.open || blocks.length === 0) return
+  if (root.classList.contains('peeking') || outline.open || blocks.length === 0) return
   const index = blocks.findIndex((block) => block.getBoundingClientRect().bottom > innerHeight * 0.3)
   const finished = scrollY + innerHeight >= document.documentElement.scrollHeight - 40
   try {
@@ -684,3 +684,43 @@ try {
     setTimeout(() => say(hint, 4500), 800)
   }
 } catch {}
+
+// Slide along the wire to look elsewhere. Release on the wire to return, or pull down to stay.
+if (prose && wire) {
+  const track = document.createElement('div')
+  track.className = 'peek-track'
+  track.setAttribute('aria-hidden', 'true')
+  wire.prepend(track)
+  let bookmark
+  function restore(stay = false) {
+    if (!bookmark) return
+    if (!stay) scrollTo(0, bookmark.y)
+    bookmark = null
+    root.classList.remove('peeking')
+    if (stay) savePlace()
+  }
+  function peek(event) {
+    if (bookmark?.pointer !== event.pointerId) return
+    const { left, width } = wire.getBoundingClientRect()
+    const position = clamp((event.clientX - left) / width, 0, 1)
+    scrollTo(0, position * (root.scrollHeight - innerHeight))
+    bookmark.stay = event.clientY > 80
+    track.dataset.action = bookmark.stay ? 'Release to stay' : 'Release to return · pull down to stay'
+  }
+  track.onpointerdown = event => {
+    if (!event.isPrimary || event.button || bookmark) return
+    track.setPointerCapture(event.pointerId)
+    bookmark = { y: scrollY, pointer: event.pointerId }
+    track.style.setProperty('--bookmark', (100 * scrollY / (root.scrollHeight - innerHeight)) + '%')
+    root.classList.add('peeking')
+    peek(event)
+  }
+  track.onpointermove = peek
+  track.onpointerup = event => {
+    if (bookmark?.pointer === event.pointerId) restore(bookmark.stay)
+  }
+  track.onlostpointercapture = () => restore()
+  addEventListener('blur', () => restore())
+  addEventListener('pagehide', () => restore())
+  addEventListener('keydown', event => { if (event.key === 'Escape') restore() })
+}
