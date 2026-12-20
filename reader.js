@@ -775,3 +775,30 @@ if (prose && wire) {
   addEventListener('pagehide', () => restore())
   addEventListener('keydown', event => { if (event.key === 'Escape') restore() })
 }
+
+// A fenced "managers" block lists complete alternatives, one per line. Never guess command syntax.
+const commands = [...document.querySelectorAll('.prose pre > code.language-managers')].map(code => {
+  const lines = code.textContent.trim().split('\n')
+  const variants = new Map(lines.map(line => [line.split(' ')[0], line]))
+  return { code, variants }
+})
+function chooseManager(preference) {
+  for (const { code, variants } of commands) {
+    const choices = [...variants.keys()]
+    const name = variants.has(preference) ? preference : choices[0]
+    const button = document.createElement('button')
+    button.className = 'manager'
+    button.textContent = name
+    button.title = 'Change package manager'
+    button.onclick = () => {
+      const next = choices[(choices.indexOf(name) + 1) % choices.length]
+      chooseManager(next)
+      code.firstChild.focus({ preventScroll: true })
+      try { localStorage.setItem('package-manager', next) } catch {}
+    }
+    code.replaceChildren(button, variants.get(name).slice(name.length))
+  }
+}
+let manager
+try { manager = localStorage.getItem('package-manager') } catch {}
+chooseManager(manager)
