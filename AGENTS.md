@@ -20,6 +20,8 @@ The logo is the skylark in `img/logo.svg`.
   before paint, so they live in `localStorage` under `reading` as CSS variables and `data-` attributes.
 - `reader.js` holds every reading interaction; the comment at its top lists them. `photos.js` lets readers
   move photos, with text flowed around them by Pretext, which the build copies to `dist/vendor/pretext/`.
+- `cards.js` draws each page's link preview card at build time, `preview.jpg` beside the page and `/img/og.jpg`
+  for the homepage. satori lays out the text with the Inter fonts in `fonts/`, and sharp adds the photo.
 - `images.js` resizes photos at build time and caches the results in `node_modules/.cache/zheckan-images/`.
   The homepage photo sizes appear in both `images.js` and `index.html`; a test keeps them in step.
 - The site address lives in `SITE_URL` in `build.js` and in `index.html`'s link preview tags.

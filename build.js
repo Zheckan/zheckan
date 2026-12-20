@@ -20,10 +20,10 @@
 // Dated follow-ups use ((@2026-12-11 A later observation.)) and leave the original sentence intact.
 //
 // Images and other files go in the same folder as the post. Photos (JPEG, PNG or WebP) are resized for each
-// screen by images.js, and the post's first photo becomes its link preview. A post with `draft: true` is left
-// out of the build. One with `soon: true` is announced instead: listed first, as "Soon" and without a link, while
-// its page stays unpublished. `pnpm preview` serves the site with drafts, and soon posts' pages, and rebuilds it
-// on every refresh.
+// screen by images.js, and the post's first photo goes on its link preview card (cards.js). A post with
+// `draft: true` is left out of the build. One with `soon: true` is announced instead: listed first, as "Soon" and
+// without a link, while its page stays unpublished. `pnpm preview` serves the site with drafts, and soon posts'
+// pages, and rebuilds it on every refresh.
 //
 // A project is projects/<slug>/index.md, written like a post: its title is the project's name, its date is when
 // it started (the lists show the year, newest first), its description is the one line about it, and `link:` is
@@ -32,16 +32,19 @@
 // /projects/<slug>/, with photos and side notes like a post; without, the lists link straight to `link:`, in a new
 // tab. `draft: true` keeps the page out of the build, but still lists the project. Projects fill the homepage's
 // corner and the /projects/ page.
+import { createHash } from 'node:crypto'
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Marked, Renderer } from 'marked'
-import { backgroundPhoto, PHOTO, postPhoto, previewImage } from './images.js'
+import { previewCard } from './cards.js'
+import { backgroundPhoto, PHOTO, postPhoto } from './images.js'
 
 // The address the site lives at. The feed, the sitemap and link previews need full links, because they're
 // opened outside the site. index.html has it too, in its link preview tags.
 export const SITE_URL = 'https://zheckan.com'
-const DEFAULT_PREVIEW = '/img/og.jpg'
+// The homepage's link preview card, which index.html's tags point to at /img/og.jpg.
+const HOME_CARD = { photo: 'fog.jpg', label: 'Zheckan', title: 'Yevhenii Zhaivoronok', description: 'Full-stack Software Engineer' }
 const STATIC_FILES = ['index.html', '404.html', 'style.css', 'reader.js', 'photos.js', 'birds.js', 'favicon.svg', 'img']
 // Pretext lays text out around moved photos (photos.js). Its browser modules are served as they are.
 const PRETEXT = dirname(fileURLToPath(import.meta.resolve('@chenglou/pretext')))
@@ -89,11 +92,20 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL, ou
   await mkdir(out)
   for (const file of STATIC_FILES) await cp(join(root, file), join(out, file), { recursive: true })
   await cp(PRETEXT, join(out, 'vendor', 'pretext'), { recursive: true, filter: (path) => !/\.(ts|map)$/.test(path) })
-  const backgrounds = await readdir(join(root, 'img', 'bg')).catch(() => [])
+  const backgrounds = (await readdir(join(root, 'img', 'bg')).catch(() => [])).filter((file) => PHOTO.test(file)).sort()
   const focus = photoFocus(await readFile(join(root, 'index.html'), 'utf8'))
-  for (const name of backgrounds.filter((file) => PHOTO.test(file))) {
+  for (const name of backgrounds) {
     await backgroundPhoto(root, join(root, 'img', 'bg', name), join(out, 'img', 'bg'), name, { focus: focus[name] })
   }
+  // A page without a photo of its own has its link preview card set over a homepage photo, picked by its address.
+  const backdrop = (path) => {
+    if (backgrounds.length === 0) return
+    const pick = createHash('sha1').update(path).digest().readUInt32BE() % backgrounds.length
+    return join(root, 'img', 'bg', backgrounds[pick])
+  }
+  const { photo: homePhoto, ...homeCard } = HOME_CARD
+  const home = backgrounds.includes(homePhoto) ? join(root, 'img', 'bg', homePhoto) : backdrop('/')
+  await previewCard(root, { ...homeCard, backdrop: home }, join(out, 'img', 'og.jpg'))
 
   const template = await readFile(join(root, 'template.html'), 'utf8')
   // Soon posts come first; the preview builds their pages too, so they can be read while they're written.
@@ -104,9 +116,10 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL, ou
   const live = posts.filter((post) => !post.soon)
 
   const frames = []
-  const page = (section, entry, meta) => article({ root, out, siteUrl, template, section, entry, meta, frames })
+  const page = (section, entry, meta, label) =>
+    article({ root, out, siteUrl, template, section, entry, meta, label, backdrop, frames })
   for (const post of posts.filter((post) => post.published)) {
-    await page('blog', post, `<time datetime="${post.date}">${longDate(post.date)}</time>`)
+    await page('blog', post, `<time datetime="${post.date}">${longDate(post.date)}</time>`, `Writing · ${longDate(post.date)}`)
   }
 
   // A project whose write-up is a draft is still listed; it just links out instead of to its page.
@@ -120,34 +133,21 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL, ou
       meta.push(`<a href="${escape(project.link)}" target="_blank" rel="noopener">${escape(label)} ↗</a>`)
     }
     if (project.github) meta.push(`<a href="${escape(project.github)}" target="_blank" rel="noopener">GitHub ↗</a>`)
-    await page('projects', project, meta.join(' · '))
+    await page('projects', project, meta.join(' · '), `Project · ${project.date.slice(0, 4)}`)
   }
 
-  const blogIndex = fill(template, {
-    title: 'Writing',
-    description: 'Writing by Yevhenii Zhaivoronok.',
-    url: `${siteUrl}/blog/`,
-    type: 'website',
-    image: siteUrl + DEFAULT_PREVIEW,
-    meta: '',
-    content: list(posts, { descriptions: true }),
-  })
-  await mkdir(join(out, 'blog'), { recursive: true })
-  await writeFile(join(out, 'blog', 'index.html'), blogIndex)
-
-  if (projects.length > 0) {
-    await mkdir(join(out, 'projects'), { recursive: true })
-    const projectsPage = fill(template, {
-      title: 'Projects',
-      description: 'Projects by Yevhenii Zhaivoronok.',
-      url: `${siteUrl}/projects/`,
-      type: 'website',
-      image: siteUrl + DEFAULT_PREVIEW,
-      meta: '',
-      content: projectList(projects),
-    })
-    await writeFile(join(out, 'projects', 'index.html'), projectsPage)
+  const listing = async (section, title, content) => {
+    const description = `${title} by Yevhenii Zhaivoronok.`
+    await mkdir(join(out, section), { recursive: true })
+    const card = { backdrop: backdrop(`/${section}/`), label: 'Zheckan', title, description }
+    await previewCard(root, card, join(out, section, 'preview.jpg'))
+    const url = `${siteUrl}/${section}/`
+    const html = fill(template, { title, description, url, type: 'website', image: `${url}preview.jpg`, meta: '', content })
+    await writeFile(join(out, section, 'index.html'), html)
   }
+  await listing('blog', 'Writing', list(posts, { descriptions: true }))
+
+  if (projects.length > 0) await listing('projects', 'Projects', projectList(projects))
 
   // The homepage lists every post and project, in a box that scrolls in its corner.
   let homepage = await readFile(join(out, 'index.html'), 'utf8')
@@ -166,6 +166,7 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL, ou
 // and side notes. Other images and internal links render as written.
 export function markdown(photos = new Map(), indexPhoto = () => {}, siteUrl = SITE_URL) {
   let notes = 0
+  const ids = new Set()
   const siteOrigin = new URL(siteUrl).origin
   const defaultLink = Renderer.prototype.link
   return new Marked({
@@ -195,7 +196,19 @@ export function markdown(photos = new Map(), indexPhoto = () => {}, siteUrl = SI
         },
       },
     ],
+    hooks: {
+      // Ids already in the post's own HTML, which a heading's id mustn't repeat.
+      preprocess(source) {
+        for (const [, id] of source.matchAll(/\bid=["']([^"']+)/g)) ids.add(id)
+        return source
+      },
+    },
     renderer: {
+      // A heading gets an id from its words, so a link can lead to its section: /blog/wawtech-2026/#the-talks.
+      heading({ tokens, depth }) {
+        const html = this.parser.parseInline(tokens)
+        return `<h${depth} id="${anchor(html, ids)}">${html}</h${depth}>\n`
+      },
       link(token) {
         const url = URL.parse(token.href, siteUrl)
         if (!url || !['http:', 'https:'].includes(url.protocol) || url.origin === siteOrigin) return false
@@ -219,6 +232,17 @@ export function markdown(photos = new Map(), indexPhoto = () => {}, siteUrl = SI
       },
     },
   })
+}
+
+// "What I'm taking home" becomes what-im-taking-home. One that's taken, by an earlier heading, an id in the
+// post's HTML or a side note's or photo's id, gets -2, -3 and so on.
+function anchor(html, taken) {
+  const words = html.replace(/<[^>]*>|&[#\w]+;|['’]/g, '').toLowerCase()
+  const base = words.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'section'
+  let id = base
+  for (let n = 2; taken.has(id) || /^(note|frame)-\d+$/.test(id); n++) id = `${base}-${n}`
+  taken.add(id)
+  return id
 }
 
 // Where the "))" that closes a side note starting at "((" is, or -1. Brackets inside the note may nest, so
@@ -294,11 +318,12 @@ function projectList(projects) {
   return `<ul class="posts projects">\n${items.join('\n')}\n</ul>`
 }
 
-// A post or project page: the markdown with its photos resized, side notes, and the first photo as the link
-// preview. `meta` is the line under the title, before the reading time.
-async function article({ root, out, siteUrl, template, section, entry, meta, frames }) {
+// A post or project page: the markdown with its photos resized, side notes, and a link preview card with the
+// first photo. `meta` is the line under the title, before the reading time; `label` goes above the title on the card.
+async function article({ root, out, siteUrl, template, section, entry, meta, label, backdrop, frames }) {
   const dir = join(out, section, entry.slug)
-  const url = `${siteUrl}/${section}/${entry.slug}/`
+  const path = `/${section}/${entry.slug}/`
+  const url = siteUrl + path
   await cp(entry.dir, dir, { recursive: true, filter: (path) => !path.endsWith('.md') })
 
   const photos = new Map()
@@ -306,12 +331,13 @@ async function article({ root, out, siteUrl, template, section, entry, meta, fra
     photos.set(name, await postPhoto(root, join(entry.dir, name), dir, name))
   }
   const first = [...entry.body.matchAll(/!\[[^\]]*\]\(<?([^)\s>]+)/g)].map(([, href]) => decodeURI(href)).find((href) => photos.has(href))
-  if (first) await previewImage(root, join(entry.dir, first), join(dir, 'preview.jpg'))
+  const picture = first && join(entry.dir, first)
+  const card = { label, title: entry.title, description: entry.description }
+  await previewCard(root, { ...card, picture, backdrop: !picture && backdrop(path) }, join(dir, 'preview.jpg'))
 
   // Index Markdown occurrences as they render, including photos sharing a paragraph.
   // Leave remote media and raw HTML controls out of the collection.
   let number = 0
-  const path = '/' + section + '/' + entry.slug + '/'
   const body = markdown(photos, (src, alt) => {
     const image = new URL(src, siteUrl + path)
     if (image.origin !== new URL(siteUrl).origin || !PHOTO.test(image.pathname)) return
@@ -324,7 +350,7 @@ async function article({ root, out, siteUrl, template, section, entry, meta, fra
     description: escape(entry.description || entry.title),
     url,
     type: 'article',
-    image: first ? `${url}preview.jpg` : siteUrl + DEFAULT_PREVIEW,
+    image: `${url}preview.jpg`,
     meta: `<p class="date">${meta} · ${readingTime(entry.body)}</p>`,
     content: `<div class="prose">${body}</div>`,
   })

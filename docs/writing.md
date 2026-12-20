@@ -23,7 +23,8 @@ about a conference, put the takeaway next to the talk and move optional travel d
 
 - **Sections.** Use sentence-case `##` and `###` headings that make sense out of context. With at least
   two, tapping the skylark or shrinking the type far enough reveals the outline. Check that the titles
-  alone tell the story.
+  alone tell the story. Each heading gets an id from its words, so `/blog/<slug>/#the-talks` opens at
+  “The talks”. Renaming a heading breaks links to it.
 - **Background.** Write `The talk started late. ((The previous session ran over.))` when the aside
   is skippable. Tap the number to expand or collapse the note below its line. On wide screens,
   the note stays visible in the margin.
@@ -37,6 +38,11 @@ about a conference, put the takeaway next to the talk and move optional travel d
   returns to the image. Tap outside or press Escape to close. Hold and move a standalone photo
   to flow text around it, or release near the column edge to keep it in sight while scrolling.
   Write “the car under the streetlights” instead of relying on “the photo above”.
+- **Link previews.** When someone pastes a link into LinkedIn, Messages or a chat app, the card
+  shows the title, the description and the first Markdown photo, framed in colour. A page without a
+  photo gets a homepage photo behind its title. Put the photo that should stand for the page first,
+  and keep the description to one sentence, since the card cuts it off after three lines.
+  `pnpm build` puts each card at `preview.jpg` beside its page.
 - **Printing · #53.** Alt text doubles as a caption for standalone photos. Print to PDF to check
   captions, inline notes, external URLs, page breaks and numbering. Explain the result of an
   interactive example in words so it survives a printout.
