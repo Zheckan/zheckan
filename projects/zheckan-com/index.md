@@ -5,9 +5,13 @@ description: A Markdown blog where you can move a photo and watch the text flow 
 link: https://github.com/Zheckan/zheckan
 ---
 
-You’re looking at it.
+You're looking at it. It's a simple portfolio site with a bunch of little Easter eggs. Like what, you ask? Double-click this paragraph, then move your cursor over the text or use the up and down arrow keys.
+
+How's your ADHD now? Easier to read? Yeah, those little things.
 
 ## How to stand on a four
+
+I wanted a few bird-related Easter eggs((since my surname means "skylark" in Ukrainian.)), so I needed a place for the birds to live.
 
 A bird should be able to stand on a number. The first version gave the entire line of text a flat top. That worked remarkably well, provided you didn’t look at the bird’s feet. ((@2026-12-11 The same measurements now tell each grain where to land. A seed can balance on a slope that a bird would avoid.))
 

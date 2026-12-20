@@ -346,14 +346,14 @@ test('text in double brackets becomes a numbered side note, with its markdown', 
   const html = await prose('The talk ((I nearly missed it, the **tram** broke down)) was the best one. Later ((see [the slides](s.pdf))).')
   assert.match(
     html,
-    /The talk <span class="aside"><button class="aside-mark" type="button" aria-expanded="false" aria-controls="note-1" aria-label="Side note 1">1<\/button><span class="aside-note" id="note-1" role="note"><span class="aside-number">1<\/span>I nearly missed it, the <strong>tram<\/strong> broke down<\/span><\/span> was the best one\./,
+    /The talk <span class="aside"><button class="aside-mark" type="button" aria-expanded="false" aria-controls="note-1" aria-label="Side note 1">1<\/button><span class="aside-note" id="note-1" role="note"><span class="aside-body"><span class="aside-number">1<\/span>I nearly missed it, the <strong>tram<\/strong> broke down<\/span><\/span><\/span> was the best one\./,
   )
-  assert.match(html, /aria-label="Side note 2">2<\/button><span class="aside-note" id="note-2" role="note"><span class="aside-number">2<\/span>see <a href="s.pdf">the slides<\/a><\/span><\/span>\./)
+  assert.match(html, /aria-label="Side note 2">2<\/button><span class="aside-note" id="note-2" role="note"><span class="aside-body"><span class="aside-number">2<\/span>see <a href="s.pdf">the slides<\/a><\/span><\/span><\/span>\./)
 })
 
 test('brackets inside a side note stay part of it', async () => {
   const html = await prose('Before ((one (two) three)) after.')
-  assert.match(html, /<span class="aside-number">1<\/span>one \(two\) three<\/span><\/span> after\./)
+  assert.match(html, /<span class="aside-number">1<\/span>one \(two\) three<\/span><\/span><\/span> after\./)
 })
 
 test('ordinary brackets and code are left alone', async () => {

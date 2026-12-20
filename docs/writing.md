@@ -25,7 +25,8 @@ about a conference, put the takeaway next to the talk and move optional travel d
   two, tapping the skylark or shrinking the type far enough reveals the outline. Check that the titles
   alone tell the story.
 - **Background.** Write `The talk started late. ((The previous session ran over.))` when the aside
-  is skippable. A phone shows a number to tap. A wide screen can put the note in the margin.
+  is skippable. Tap the number to expand or collapse the note below its line. On wide screens,
+  the note stays visible in the margin.
   Keep a necessary qualification in the sentence. Private reminders go in `<!-- comments -->`.
 - **Later observations · #48.** Use `((@2026-12-11 A seed can balance on a slope a bird avoids.))`
   for a dated follow-up that adds something to an earlier claim. Correct errors in the main text.
@@ -75,6 +76,7 @@ bun add sharp
 For a project with a live site and a public repository, put the live URL in `link:` and the
 repository URL in `github:`. Both links appear under the title and open in a new tab.
 With only one destination, use `link:` alone. Projects without a write-up go straight to `link:` from the list.
+A project with `draft: true` opens its write-up in local preview and uses `link:` on deploy.
 
 Each demo lives beside its [project Markdown](../projects/). Borrow a pattern only when it explains
 a decision or lets someone test the central claim.
@@ -87,7 +89,7 @@ a decision or lets someone test the central claim.
 | [Life Calendar](../projects/life-calendar/index.md) · #41 | Slide through days, move and size the grid, save the wallpaper. | Distinguish the downloaded image from the daily automation via Shortcuts or MacroDroid. |
 | [Coding coach](../projects/iwillnotpayforleetcodepremium/index.md) · #42 | Ask for hints one at a time. | Optional pattern for teaching a problem. The sample hints are handwritten. |
 | [Skellige](../projects/skellige/index.md) · #43 | Run your app alongside a helper. Compare the compact view with the attached and detached minimal views in the clips. | Explain what readers can still recognise when their app competes for space. Distinguish active timers from visible ones. |
-| [This website](../projects/zheckan-com/index.md) · #44 | Edit the perch, inspect ink and samples, drop seeds, scrub flight frames, mark the crop and outline text lines. | Pair an engineering detail with an observable result. The 404 page has the full flock. |
+| [This website](../projects/zheckan-com/index.md) · #44 | Edit the perch, inspect ink and samples, drop seeds, scrub flight frames, mark the crop and outline text lines. | Drop a few seeds over the zero. Watch a bird back up to peck. Seeds beyond reach fall to the ground. The 404 page has the full flock. |
 | Project years · #54 | Tap the year for the date and elapsed time. The site also has a verified milestone. | Use the actual project start date. Only include milestones backed by evidence. |
 
 ## Check the result

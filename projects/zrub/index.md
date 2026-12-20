@@ -3,11 +3,7 @@ title: zrub
 date: 2026-07-20
 description: Share coding agent instructions and CI guides across projects from the terminal.
 link: https://github.com/Zheckan/zrub
-draft: true
 ---
-
-<!-- A first draft, put together from the README. Rewrite it in your own words: why you built it, what was hard,
-     what you'd do differently. Remove draft: true above when it's ready. -->
 
 zrub is a small command-line tool that installs reusable engineering guides into a project: how coding agents
 should work in the repository, how to set up CI, how the GitHub repository should be configured. This site's own

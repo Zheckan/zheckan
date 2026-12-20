@@ -2,7 +2,8 @@
 title: skellige
 date: 2026-09-27
 description: See how your Live Activity fits when another app shares the Dynamic Island.
-link: https://github.com/Zheckan/skellige
+link: https://www.npmjs.com/package/skellige
+github: https://github.com/Zheckan/skellige
 ---
 
 Your workout timer looks fine in the Dynamic Island. Then a food delivery starts. Can you still tell at a glance how long you’ve been running?
