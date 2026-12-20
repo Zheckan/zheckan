@@ -35,7 +35,7 @@
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { Marked } from 'marked'
+import { Marked, Renderer } from 'marked'
 import { backgroundPhoto, PHOTO, postPhoto, previewImage } from './images.js'
 
 // The address the site lives at. The feed, the sitemap and link previews need full links, because they're
@@ -162,9 +162,12 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL, ou
   return posts
 }
 
-// Markdown with the post's photos drawn at the size each screen needs, and side notes. Other images render as written.
-export function markdown(photos = new Map(), indexPhoto = () => {}) {
+// Markdown with the post's photos drawn at the size each screen needs, external links opening in a new tab,
+// and side notes. Other images and internal links render as written.
+export function markdown(photos = new Map(), indexPhoto = () => {}, siteUrl = SITE_URL) {
   let notes = 0
+  const siteOrigin = new URL(siteUrl).origin
+  const defaultLink = Renderer.prototype.link
   return new Marked({
     extensions: [
       {
@@ -193,6 +196,11 @@ export function markdown(photos = new Map(), indexPhoto = () => {}) {
       },
     ],
     renderer: {
+      link(token) {
+        const url = URL.parse(token.href, siteUrl)
+        if (!url || !['http:', 'https:'].includes(url.protocol) || url.origin === siteOrigin) return false
+        return defaultLink.call(this, token).replace(/^<a\b([^>]*)>/, '<a$1 target="_blank" rel="noopener">')
+      },
       image({ href, title, text }) {
         const photo = photos.get(decodeURI(href))
         const src = photo?.src ?? href
@@ -310,7 +318,7 @@ async function article({ root, out, siteUrl, template, section, entry, meta, fra
     const id = 'frame-' + ++number
     frames.push({ path, id, src: image.pathname, title: entry.title, date: entry.date, alt })
     return id
-  }).parse(entry.body)
+  }, siteUrl).parse(entry.body)
   const html = fill(template, {
     title: escape(entry.title),
     description: escape(entry.description || entry.title),

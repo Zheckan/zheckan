@@ -60,8 +60,8 @@ bun add sharp
 ## What the reader does automatically
 
 - **Layout and focus.** Pinch to resize or carry the skylark. Drag a column edge on desktop.
-  The column starts centred at the Wide setting (39em) where space allows. The browser remembers
-  changes to width and position. Reset restores both defaults. Double-click a paragraph to focus,
+  The column starts centred at the Wide setting (45em, about 100 characters per line) where space
+  allows. The browser remembers changes to width and position. Reset restores both defaults. Double-click a paragraph to focus,
   navigate with J/K or arrows and press Escape to leave. A return visit can restore the reading
   position. Keep paragraphs short enough to focus on one thought at a time.
 - **Progress · #46, #47.** Drag along the wire to peek, release to return or pull down to stay.
