@@ -887,3 +887,24 @@ function compareEdition() {
   }
 }
 if (prose) compareEdition()
+
+// Turn standalone links to specific lines into a local preview. Leave ordinary inline links alone.
+for (const link of document.querySelectorAll('.prose > p > a:only-child')) {
+  const url = new URL(link.href)
+  const lines = url.hash.match(/^#L(\d+)(?:-L(\d+))?$/)
+  const file = url.pathname.match(/^\/([^/]+\/[^/]+)\/blob\/[^/]+\/(.+)$/)
+  const paragraph = link.parentElement
+  if (url.hostname !== 'github.com' || !file || !lines || paragraph.textContent.trim() !== link.textContent) continue
+  const details = document.createElement('details')
+  details.className = 'source-link'
+  const summary = document.createElement('summary')
+  summary.textContent = link.textContent
+  const locationLabel = document.createElement('code')
+  const range = lines[2] ? 'lines ' + lines[1] + '–' + lines[2] : 'line ' + lines[1]
+  locationLabel.textContent = file[2] + ' · ' + range
+  link.textContent = 'Open ' + file[1] + ' on GitHub ↗'
+  details.append(summary, locationLabel, link)
+  paragraph.replaceWith(details)
+  const index = blocks.indexOf(paragraph)
+  if (index >= 0) blocks[index] = details
+}

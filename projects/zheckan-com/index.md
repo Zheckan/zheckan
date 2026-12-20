@@ -19,6 +19,8 @@ A four has a slope, a zero has a curve, and the space between them has no busine
 
 The browser draws each letter on a spare canvas. Read the pixels down each column until the first dark one. Keep that height. A seed needs one answer. A bird needs a little stretch where the answers are almost the same, enough room for both feet.
 
+[Finding the first ink in a column](https://github.com/Zheckan/zheckan/blob/70219b6e2fea9f5a5c13f5c36f4bd1516780b94d/birds.js#L113-L122)
+
 ## Six frames
 
 <div class="wing-study">
