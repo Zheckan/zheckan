@@ -450,7 +450,7 @@ time {
    the column: 0 puts it on the left, 0.5 in the centre, 1 on the right. */
 :root {
   --size: 18px;
-  --measure: 32em;
+  --measure: 39em;
   --offset: 0.5;
   --text-font: var(--sans);
   --page-pad: clamp(16px, 6vw, 72px);

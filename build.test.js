@@ -172,7 +172,7 @@ test('a project with a write-up gets a page; one without links straight out, in 
 
   const page = await read(root, 'projects/zrub/index.html')
   assert.match(page, /<h1>zrub<\/h1>/)
-  assert.match(page, /<time datetime="2026-07-20">2026<\/time> · <a href="https:\/\/github.com\/Zheckan\/zrub">github.com\/Zheckan\/zrub ↗<\/a>/)
+  assert.match(page, /<time datetime="2026-07-20">2026<\/time> · <a href="https:\/\/github.com\/Zheckan\/zrub" target="_blank" rel="noopener">github.com\/Zheckan\/zrub ↗<\/a>/)
   assert.match(page, /Why I built it./)
   await assert.rejects(read(root, 'projects/shvyd/index.html'))
   await assert.rejects(read(root, 'projects/draft/index.html'))
@@ -183,7 +183,7 @@ test('a project with a write-up gets a page; one without links straight out, in 
   assert.doesNotMatch(sitemap, /projects\/shvyd/)
 })
 
-test('a project can show its live site and GitHub repository together under the title', async () => {
+test('the website and GitHub links under the project title open in new tabs', async () => {
   const root = await site({})
   const dir = join(root, 'projects', 'calendar')
   await mkdir(dir, { recursive: true })
@@ -196,7 +196,11 @@ github: https://github.com/Zheckan/life-calendar
 One dot a day.`)
   await build({ root })
   const page = await read(root, 'projects/calendar/index.html')
-  assert.ok(page.includes('</time> · <a href="https://example.com/">Website ↗</a> · <a href="https://github.com/Zheckan/life-calendar">GitHub ↗</a> · <span class="minutes"'))
+  assert.ok(page.includes(
+    '</time> · <a href="https://example.com/" target="_blank" rel="noopener">Website ↗</a> · ' +
+    '<a href="https://github.com/Zheckan/life-calendar" target="_blank" rel="noopener">GitHub ↗</a> · ' +
+    '<span class="minutes"'
+  ))
 })
 
 test('the homepage asks only for photo sizes the build makes', async () => {

@@ -117,9 +117,9 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL, ou
     const meta = [`<time datetime="${project.date}">${project.date.slice(0, 4)}</time>`]
     if (project.link) {
       const label = project.github ? 'Website' : project.link.replace(/^https?:\/\//, '')
-      meta.push(`<a href="${escape(project.link)}">${escape(label)} ↗</a>`)
+      meta.push(`<a href="${escape(project.link)}" target="_blank" rel="noopener">${escape(label)} ↗</a>`)
     }
-    if (project.github) meta.push(`<a href="${escape(project.github)}">GitHub ↗</a>`)
+    if (project.github) meta.push(`<a href="${escape(project.github)}" target="_blank" rel="noopener">GitHub ↗</a>`)
     await page('projects', project, meta.join(' · '))
   }
 
