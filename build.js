@@ -187,7 +187,7 @@ export function markdown(photos = new Map(), indexPhoto = () => {}) {
           const stamp = token.date ? `<time datetime="${token.date}">${label}</time> ` : ''
           return (
             `<span class="aside"><button class="aside-mark" type="button" aria-expanded="false" aria-controls="note-${n}" aria-label="Side note ${label}">${label}</button>` +
-            `<span class="aside-note" id="note-${n}" role="note"><span class="aside-number">${n}</span>${stamp}${this.parser.parseInline(token.tokens)}</span></span>`
+            `<span class="aside-note" id="note-${n}" role="note"><span class="aside-body"><span class="aside-number">${n}</span>${stamp}${this.parser.parseInline(token.tokens)}</span></span></span>`
           )
         },
       },

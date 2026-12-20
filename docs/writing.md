@@ -25,7 +25,8 @@ about a conference, put the takeaway next to the talk and move optional travel d
   two, tapping the skylark or shrinking the type far enough reveals the outline. Check that the titles
   alone tell the story.
 - **Background.** Write `The talk started late. ((The previous session ran over.))` when the aside
-  is skippable. A phone shows a number to tap. A wide screen can put the note in the margin.
+  is skippable. Tap the number to expand or collapse the note below its line. On wide screens,
+  the note stays visible in the margin.
   Keep a necessary qualification in the sentence. Private reminders go in `<!-- comments -->`.
 - **Later observations · #48.** Use `((@2026-12-11 A seed can balance on a slope a bird avoids.))`
   for a dated follow-up that adds something to an earlier claim. Correct errors in the main text.
