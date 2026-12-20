@@ -529,3 +529,41 @@ github: https://github.com/Zheckan/demo
     'projects/demo/index.md:7: Missing image "absent.webp".',
   ].sort())
 })
+
+test('external links in Markdown open in a new tab while internal links stay in the same tab', async () => {
+  const root = await site({
+    links: {
+      'index.md': `---
+title: Links
+date: 2026-12-20
+---
+
+[GitHub](https://github.com/Zheckan/shvyd "Repo") and [Home](/blog/) and [Here](#top) and [Same](https://example.com/projects/).
+
+Note. ((See [Docs](https://developer.apple.com/) and [Slides](slides.pdf).))
+
+[How were these timings collected?](https://github.com/Zheckan/shvyd/blob/e12eafa/docs/translation-options.md#L28-L46)
+`,
+    },
+  })
+  await build({ root, siteUrl: 'https://example.com' })
+
+  const page = await read(root, 'blog/links/index.html')
+  assert.match(page, /<a href="https:\/\/github\.com\/Zheckan\/shvyd" title="Repo" target="_blank" rel="noopener">GitHub<\/a>/)
+  assert.match(page, /<a href="https:\/\/developer\.apple\.com\/" target="_blank" rel="noopener">Docs<\/a>/)
+  assert.match(page, /<a href="https:\/\/github\.com\/Zheckan\/shvyd\/blob\/e12eafa\/docs\/translation-options\.md#L28-L46" target="_blank" rel="noopener">How were these timings collected\?<\/a>/)
+  assert.match(page, /<a href="\/blog\/">Home<\/a>/)
+  assert.match(page, /<a href="#top">Here<\/a>/)
+  assert.match(page, /<a href="https:\/\/example\.com\/projects\/">Same<\/a>/)
+  assert.match(page, /<a href="slides\.pdf">Slides<\/a>/)
+})
+
+test('external links on the homepage open in a new tab', async () => {
+  const homepage = await readFile(new URL('index.html', import.meta.url), 'utf8')
+  const external = [...homepage.matchAll(/<a\b[^>]*href="https?:\/\/[^"]+"[^>]*>/g)].map(([tag]) => tag)
+  assert.ok(external.length > 0)
+  for (const tag of external) {
+    assert.match(tag, /\btarget="_blank"/)
+    assert.match(tag, /\brel="noopener"/)
+  }
+})

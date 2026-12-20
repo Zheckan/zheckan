@@ -58,3 +58,10 @@
 }
 .benchmarks td:not(:first-child) { font-family: var(--mono); font-size: .82rem; }
 .benchmarks tbody tr:first-child td { font-weight: 600; }
+@media (max-width: 40rem) {
+  .benchmarks table { font-size: .82rem; }
+  .benchmarks th,
+  .benchmarks td { padding: .45em .35em; }
+  .benchmarks th { font-size: .7rem; }
+  .benchmarks td:not(:first-child) { font-size: .78rem; }
+}

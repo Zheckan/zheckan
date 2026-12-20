@@ -21,9 +21,9 @@ const form = document.getElementById('reader')
 const hud = document.querySelector('.hud')
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 
-const DEFAULTS = { '--size': 18, '--measure': 39, '--offset': 0.5, 'data-font': 'sans', 'data-theme': 'auto' }
+const DEFAULTS = { '--size': 18, '--measure': 45, '--offset': 0.5, 'data-font': 'sans', 'data-theme': 'auto' }
 const UNITS = { '--size': 'px', '--measure': 'em', '--offset': '' }
-const WIDTHS = [27, 32, 39]
+const WIDTHS = [27, 32, 45]
 const POSITIONS = [0, 0.5, 1]
 
 const settings = { ...DEFAULTS }
