@@ -95,7 +95,8 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } =
     .sort((a, b) => b.soon - a.soon || b.date.localeCompare(a.date))
   const live = posts.filter((post) => !post.soon)
 
-  const page = (section, entry, meta) => article({ root, out, siteUrl, template, section, entry, meta })
+  const frames = []
+  const page = (section, entry, meta) => article({ root, out, siteUrl, template, section, entry, meta, frames })
   for (const post of posts.filter((post) => post.published)) {
     await page('blog', post, `<time datetime="${post.date}">${longDate(post.date)}</time>`)
   }
@@ -141,6 +142,7 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } =
   homepage = homepage.replace(PROJECT_MARKERS, (_, start, end) => `${start}\n${projectList(projects)}\n${end}`)
   await writeFile(join(out, 'index.html'), homepage)
 
+  await writeFile(join(out, 'frames.json'), JSON.stringify(frames.sort((a, b) => b.date.localeCompare(a.date))))
   await writeFile(join(out, 'rss.xml'), feed(live, siteUrl))
   await writeFile(join(out, 'sitemap.xml'), sitemap(live, projects, siteUrl))
   await writeFile(join(out, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`)
@@ -148,7 +150,7 @@ export async function build({ root = '.', drafts = false, siteUrl = SITE_URL } =
 }
 
 // Markdown with the post's photos drawn at the size each screen needs, and side notes. Other images render as written.
-function markdown(photos) {
+function markdown(photos, indexPhoto) {
   let notes = 0
   return new Marked({
     extensions: [
@@ -180,9 +182,15 @@ function markdown(photos) {
     renderer: {
       image({ href, title, text }) {
         const photo = photos.get(decodeURI(href))
-        if (!photo) return false
+        const src = photo?.src ?? href
+        const id = indexPhoto(src, text)
+        if (!photo) {
+          if (!id) return false
+          return `<img id="${id}" src="${escape(href)}" alt="${escape(text)}"` +
+            (title ? ` title="${escape(title)}"` : '') + ' decoding="async" />'
+        }
         return (
-          `<img src="${photo.src}" srcset="${photo.srcset}" sizes="(max-width: 40rem) 100vw, 48rem" ` +
+          `<img id="${id}" src="${photo.src}" srcset="${photo.srcset}" sizes="(max-width: 40rem) 100vw, 48rem" ` +
           `width="${photo.width}" height="${photo.height}" alt="${escape(text)}"` +
           (title ? ` title="${escape(title)}"` : '') +
           ' loading="lazy" decoding="async" />'
@@ -267,7 +275,7 @@ function projectList(projects) {
 
 // A post or project page: the markdown with its photos resized, side notes, and the first photo as the link
 // preview. `meta` is the line under the title, before the reading time.
-async function article({ root, out, siteUrl, template, section, entry, meta }) {
+async function article({ root, out, siteUrl, template, section, entry, meta, frames }) {
   const dir = join(out, section, entry.slug)
   const url = `${siteUrl}/${section}/${entry.slug}/`
   await cp(entry.dir, dir, { recursive: true, filter: (path) => !path.endsWith('.md') })
@@ -279,6 +287,17 @@ async function article({ root, out, siteUrl, template, section, entry, meta }) {
   const first = [...entry.body.matchAll(/!\[[^\]]*\]\(<?([^)\s>]+)/g)].map(([, href]) => decodeURI(href)).find((href) => photos.has(href))
   if (first) await previewImage(root, join(entry.dir, first), join(dir, 'preview.jpg'))
 
+  // Index Markdown occurrences as they render, including photos sharing a paragraph.
+  // Leave remote media and raw HTML controls out of the collection.
+  let number = 0
+  const path = '/' + section + '/' + entry.slug + '/'
+  const body = markdown(photos, (src, alt) => {
+    const image = new URL(src, siteUrl + path)
+    if (image.origin !== new URL(siteUrl).origin || !PHOTO.test(image.pathname)) return
+    const id = 'frame-' + ++number
+    frames.push({ path, id, src: image.pathname, title: entry.title, date: entry.date, alt })
+    return id
+  }).parse(entry.body)
   const html = fill(template, {
     title: escape(entry.title),
     description: escape(entry.description || entry.title),
@@ -286,7 +305,7 @@ async function article({ root, out, siteUrl, template, section, entry, meta }) {
     type: 'article',
     image: first ? `${url}preview.jpg` : siteUrl + DEFAULT_PREVIEW,
     meta: `<p class="date">${meta} · ${readingTime(entry.body)}</p>`,
-    content: `<div class="prose">${markdown(photos).parse(entry.body)}</div>`,
+    content: `<div class="prose">${body}</div>`,
   })
   await writeFile(join(dir, 'index.html'), html)
 }

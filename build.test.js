@@ -363,3 +363,30 @@ test('a later note keeps its date and inline formatting beside the original sent
   assert.match(html, /Original\./)
   assert.match(html, /<time datetime="2026-12-11">11 December 2026<\/time> Still <strong>here<\/strong>/)
 })
+
+test('the contact sheet links only published local photos to their own paragraphs', async () => {
+  const root = await site({
+    row: { 'index.md': '---\ntitle: Row\ndate: 2026-03-01\n---\n\n![A](/img/bg/a.jpg)\n\n![Remote](https://example.org/a.jpg)' },
+    secret: { 'index.md': '---\ntitle: Draft\ndate: 2026-03-02\ndraft: true\n---\n\n![B](b.jpg)' },
+  })
+  await build({ root })
+  assert.deepEqual(JSON.parse(await read(root, 'frames.json')), [
+    { path: '/blog/row/', id: 'frame-1', src: '/img/bg/a.jpg', title: 'Row', date: '2026-03-01', alt: 'A' },
+  ])
+  assert.match(await read(root, 'blog/row/index.html'), /id="frame-1"/)
+})
+
+test('the gallery includes inline and adjacent photos across articles, with a link for each occurrence', async () => {
+  const root = await site({
+    winter: { 'index.md': '---\ntitle: Snow\ndate: 2026-01-02\n---\n\nHere ![Ice](ice.jpg) and ![Snow](snow.jpg).\n\n![Again](ice.jpg)' },
+    summer: { 'index.md': '---\ntitle: Sea\ndate: 2026-07-01\n---\n\n![Sea](sea.jpg)' },
+  })
+  await build({ root })
+  const frames = JSON.parse(await read(root, 'frames.json'))
+  assert.deepEqual(frames.map(f => [f.title, f.id, f.alt]), [
+    ['Sea', 'frame-1', 'Sea'], ['Snow', 'frame-1', 'Ice'], ['Snow', 'frame-2', 'Snow'], ['Snow', 'frame-3', 'Again'],
+  ])
+  // Shared assets have no intrinsic size in the markup. Lazy loading would leave a zero-size target.
+  assert.doesNotMatch(await read(root, 'blog/winter/index.html'), /<img[^>]+loading="lazy"/)
+  for (const { path, id } of frames) assert.ok((await read(root, path.slice(1) + 'index.html')).includes('id="' + id + '"'))
+})
