@@ -450,7 +450,7 @@ time {
    the column: 0 puts it on the left, 0.5 in the centre, 1 on the right. */
 :root {
   --size: 18px;
-  --measure: 39em;
+  --measure: 45em;
   --offset: 0.5;
   --text-font: var(--sans);
   --page-pad: clamp(16px, 6vw, 72px);
@@ -538,6 +538,7 @@ time {
 .prose h2,
 .prose h3 {
   margin: 2em 0 0;
+  scroll-margin-top: 3.5rem;
   color: var(--fg);
   font: 700 1.35em/1.25 var(--text-font);
   letter-spacing: -0.02em;
