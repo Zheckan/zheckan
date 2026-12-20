@@ -17,7 +17,7 @@ function flock() {
     querySelectorAll: () => [],
     fonts: { ready: Promise.resolve() },
   }
-  return runInNewContext(script + '\n;({ makeBird, seeds, decide, step, leave })', {
+  return runInNewContext(script + '\n;({ makeBird, seeds, decide, step, leave, fall })', {
     document, innerWidth: 400, scrollY: 0, matchMedia: () => ({ matches: true }), addEventListener() {},
   })
 }
@@ -59,4 +59,37 @@ test('a visitor leaves instead of landing again beside a closer bird on the same
   seeds.add(seed(100))
   decide(visitor, 4000)
   assert.equal(visitor.move.leaving, true)
+})
+
+test('a seed directly below the beak on a lower stroke is out of reach', () => {
+  const { makeBird, seeds, decide } = flock()
+  const bird = Object.assign(makeBird(false), { ledge: 'ground', x: 88, y: 254 })
+  seeds.add(seed(100))
+  decide(bird, 0)
+  assert.notEqual(bird.move?.kind, 'peck')
+})
+
+test('a blocked hop cannot turn into a long-distance peck', () => {
+  const { makeBird, seeds, decide, step } = flock()
+  const bird = Object.assign(makeBird(false), { ledge: 'ground', x: 50, y: 294 })
+  const food = seed(150)
+  seeds.add(food)
+  decide(bird, 0)
+  step(bird, bird.move.end)
+  Object.assign(makeBird(false), { ledge: 'ground', x: 85, y: 294 })
+  decide(bird, 500)
+  assert.notEqual(bird.move?.kind, 'peck')
+  assert.ok(seeds.has(food))
+})
+
+test('a seed falls past a stroke with no reachable foothold and settles on the ground', () => {
+  const { fall } = flock()
+  const stroke = { key: 'perch', at: () => 290, stand: (x) => ({ x, y: 250 }) }
+  const ground = { key: 'ground', at: () => 294, stand: (x) => ({ x, y: 294 }) }
+  const grain = {
+    x: 100, y: 288, vx: 0, vy: 100, spin: 0, flat: 0, angle: 0, rest: 1,
+    all: [stroke, ground], el: { style: {} },
+  }
+  fall(grain, 0.05)
+  assert.equal(grain.ledge, 'ground')
 })

@@ -89,7 +89,7 @@ a decision or lets someone test the central claim.
 | [Life Calendar](../projects/life-calendar/index.md) · #41 | Slide through days, move and size the grid, save the wallpaper. | Distinguish the downloaded image from the daily automation via Shortcuts or MacroDroid. |
 | [Coding coach](../projects/iwillnotpayforleetcodepremium/index.md) · #42 | Ask for hints one at a time. | Optional pattern for teaching a problem. The sample hints are handwritten. |
 | [Skellige](../projects/skellige/index.md) · #43 | Run your app alongside a helper. Compare the compact view with the attached and detached minimal views in the clips. | Explain what readers can still recognise when their app competes for space. Distinguish active timers from visible ones. |
-| [This website](../projects/zheckan-com/index.md) · #44 | Edit the perch, inspect ink and samples, drop seeds, scrub flight frames, mark the crop and outline text lines. | Drop a few seeds over the zero. Watch a bird back up to reach one with its beak. The 404 page has the full flock. |
+| [This website](../projects/zheckan-com/index.md) · #44 | Edit the perch, inspect ink and samples, drop seeds, scrub flight frames, mark the crop and outline text lines. | Drop a few seeds over the zero. Watch a bird back up to peck. Seeds beyond reach fall to the ground. The 404 page has the full flock. |
 | Project years · #54 | Tap the year for the date and elapsed time. The site also has a verified milestone. | Use the actual project start date. Only include milestones backed by evidence. |
 
 ## Check the result

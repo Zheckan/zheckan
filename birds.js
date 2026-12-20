@@ -183,6 +183,18 @@ function ledges() {
 }
 const ledgeOf = (key) => ledges().find((ledge) => ledge.key === key)
 
+// A seed can sit on a slope if the bird can reach it from a level spot on either side.
+function canPeck(spot, facing, seed) {
+  return Math.hypot(seed.x - (spot.x + facing * BEAK), seed.y - spot.y) <= 4
+}
+
+function feedingSpots(ledge, seed, facing) {
+  return [facing, -facing].flatMap((direction) => {
+    const spot = ledge.stand(seed.x - direction * BEAK)
+    return canPeck(spot, direction, seed) ? [spot] : []
+  })
+}
+
 // Seeds fall with a little toss, spinning, and one small bounce, and lie flat where they land until a bird eats
 // them. Each is a random seed 4–5px long, about an eighth of a skylark.
 const seeds = new Set()
@@ -230,7 +242,8 @@ function fall(seed, dt) {
     const [ledge, y] = seed.all
       .map((l) => [l, l.at(seed.x)])
       .filter(([, y]) => y !== null && before <= y && y <= seed.y)
-      .sort((a, b) => a[1] - b[1])[0] ?? []
+      .sort((a, b) => a[1] - b[1])
+      .find(([l, y]) => feedingSpots(l, { x: seed.x, y }, 1).length) ?? []
     if (ledge) {
       seed.y = y
       if (seed.vy > 380 && !seed.bounced) {
@@ -470,7 +483,7 @@ function decide(bird, now) {
     const seed = target ?? nearest(here, bird.x, bird.y)
     seed.eater = bird
     const facing = Math.sign(seed.x - bird.x) || bird.facing
-    if (Math.abs(seed.x - (bird.x + bird.facing * BEAK)) <= 5) return peck(bird, seed, now)
+    if (canPeck(bird, bird.facing, seed)) return peck(bird, seed, now)
     if (facing !== bird.facing) {
       bird.facing = facing
       draw(bird)
@@ -479,9 +492,15 @@ function decide(bird, now) {
     }
     const ledge = ledgeOf(bird.ledge)
     if (!ledge) return leave(bird, now)
-    const spot = ledge.stand(bird.x + clamp(seed.x - facing * BEAK - bird.x, -16, 16))
-    // Out of reach at the end of a ledge or past a gap, or with another bird in the way: close enough.
-    return Math.abs(spot.x - bird.x) < 0.5 || !roomAt(spot.x, others) ? peck(bird, seed, now) : hop(bird, spot, now)
+    const goal = feedingSpots(ledge, seed, facing).find((spot) => roomAt(spot.x, others))
+    if (!goal) return leave(bird, now)
+    const spot = ledge.stand(bird.x + clamp(goal.x - bird.x, -16, 16))
+    // Fly across gaps between letters instead of pecking from the wrong edge.
+    if (Math.hypot(spot.x - bird.x, spot.y - bird.y) > 20 ||
+        Math.abs(spot.x - goal.x) >= Math.abs(bird.x - goal.x) || !roomAt(spot.x, others)) {
+      return fly(bird, goal.x, goal.y, now, { ledge: bird.ledge })
+    }
+    return hop(bird, spot, now)
   }
   const elsewhere = food.filter((seed) => seed.ledge !== bird.ledge)
   if (elsewhere.length > 0) return land(bird, elsewhere, now)

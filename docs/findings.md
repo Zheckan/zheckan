@@ -59,6 +59,8 @@ confusion, and non-obvious constraints.
 - A skylark's beak reaches 12px past its feet. With seeds 14px apart, backing up to peck one puts its feet
   closer to the other. Picking again after each hop can trap it in a loop even on flat ground. Keep the
   seed through turns and hops, and release it if the bird flies away before pecking.
+- Two points on the same letter ledge can be a whole stroke apart vertically. Check both axes from
+  the beak when a seed lands and when the bird pecks. A blocked hop gives no guarantee of contact.
 - style.css is global, so birds.js's class names share a namespace with reader.js's. A skylark from birds.js
   with the class `lark flying` picked up the carried skylark's `.lark.flying` (fixed position, 1.25× scale) and
   jumped and grew in flight. birds.js uses `skylark` and `power-line`; grep style.css before naming a class.
