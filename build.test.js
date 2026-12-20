@@ -353,3 +353,13 @@ test('a comment inside a code block is code, and stays', async () => {
   const html = await prose('```html\n<!-- keep me -->\n<p>Hi</p>\n```')
   assert.match(html, /&lt;!-- keep me --&gt;/)
 })
+
+test('a later note keeps its date and inline formatting beside the original sentence', async () => {
+  const root = await site({
+    later: { 'index.md': '---\ntitle: Later\ndate: 2026-03-01\n---\n\nOriginal. ((@2026-12-11 Still **here**.))' },
+  })
+  await build({ root })
+  const html = await read(root, 'blog/later/index.html')
+  assert.match(html, /Original\./)
+  assert.match(html, /<time datetime="2026-12-11">11 December 2026<\/time> Still <strong>here<\/strong>/)
+})
