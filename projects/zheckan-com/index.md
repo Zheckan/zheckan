@@ -11,7 +11,7 @@ How's your ADHD now? Easier to read? Yeah, those little things.
 
 ## How to stand on a four
 
-I wanted a few bird-related Easter eggs((My surname means "skylark" in Ukrainian.)), so I needed a place for the birds to live.
+I wanted a few bird-related Easter eggs((since my surname means "skylark" in Ukrainian.)), so I needed a place for the birds to live.
 
 A bird should be able to stand on a number. The first version gave the entire line of text a flat top. That worked remarkably well, provided you didn’t look at the bird’s feet. ((@2026-12-11 The same measurements now tell each grain where to land. A seed can balance on a slope that a bird would avoid.))
 
