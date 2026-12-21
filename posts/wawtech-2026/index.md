@@ -21,33 +21,33 @@ draft: true
   When it's ready: set the date to the day you publish, check the description, and remove the draft line.
 -->
 
-Five minutes to generate the code, five hours for someone else to review it. A panelist at WAWTech called that a "slop grenade." It put a number on something that's easy to miss when you're the one generating the code.
+On the first day of WAWTech, someone called AI-generated code a "slop grenade." You write it in five minutes and give someone else five hours of review. I liked that phrase because it explains what can go wrong even if the code works.
 
-WAWTech was in Warsaw on 26 and 27 November 2026. ((See the [conference agenda](https://wawtech.io/2026/agenda) for speakers and sessions.))
+WAWTech was in Warsaw on 26 and 27 November 2026. ((Here's the [conference agenda](https://wawtech.io/2026/agenda).))
 
 ## Before
 
-Part of me went to see what other engineers were doing with AI. Part of me wanted to know what it would take to get into hardware if software gets a lot easier to write. I still don't have a Plan B, but I'm glad I went to a talk outside my usual lane.
+I was mostly there for the software talks, but I also wanted to hear more about hardware. I've been thinking about it as a Plan B if AI makes software development a much smaller job. I still don't know where I'd start with hardware, but I wanted to hear what the work is actually like.
 
 ## The talks
 
 ### Day one
 
-Michal Furmankiewicz had the most useful advice I heard on getting a company to adopt AI. Pick one or two workflows, not the whole company. Expect to get things wrong and change the workflow when it no longer makes sense. Then count what it costs, including the time people spend checking the output, and see if you're actually saving anything. Another thing that bothered me throughout the day: people kept saying "AI" when they meant "LLMs." It matters here. Sometimes a cheap model that does one thing is all you need.
+Michal Furmankiewicz talked about how companies start using AI. The part I agreed with was simple. Pick one or two processes and try it there first. It won't work perfectly on the first try, and you might have to change the process itself. You also need to know how much it costs and how much time it actually saves. One thing I noticed that day was how often people said "AI" when they meant "LLMs." Sometimes you only need a small model that does one thing well.
 
-I was looking forward to Paweł Romul's *Your System Will Fail. What Now?* in the calendar. I got lost in the language-specific part of the example, but I understood the gap in the tests. I left still wanting an answer to "what now?" If my team had just had that incident, what would we do differently on Monday? I had the opposite reaction to Paweł Łochowski's field engineering talk. I enjoyed hearing what went wrong when prototypes left the lab, even if it didn't get me any closer to knowing where to start with hardware.
+I expected more from the next two talks. Joseph DeMers talked about AI adoption, but I was hoping to hear more about how he actually uses it in marketing. Paweł Romul walked through a failure that got past the tests. I didn't know the language well enough to follow the mistake, and I wanted to hear what he would change afterward. That's the part I'd gone to the talk for.
 
-Taras Kloba's GitHub workshop was mostly a demo. I'd like to look at the workflow examples again and price out one job for one of my own repos before I leave an agent running there.
+Paweł Łochowski talked about his work as a field engineer. I liked hearing about the times a demo or prototype didn't work outside the lab. I wanted more about how to get started with hardware, though. After that, Taras Kloba showed how you can run AI workflows on GitHub to maintain a repo. Most of it was a demo. I'd rather look at the examples and see what one workflow would cost than try to set up a whole team of agents.
 
-Michał Moneta's talk on cognitive debt made me think about what I hand off to AI. The easier it is to hand off a task, the more likely I am to end up reviewing work I don't fully understand. His marketing examples didn't all map neatly to engineering. The bit I kept was simpler: make the decisions yourself, and sometimes write the implementation yourself too. You need to know enough to spot when an answer is wrong.
+Michał Moneta's talk about cognitive debt was one of the better ones for me. It's easy to ask AI to write something and then spend more time trying to understand it than you expected. Some of his examples came from marketing, which is different from engineering, but I agreed with his main point. If I let AI make every decision, I'm just looking at the result. Sometimes I should write the code myself so I still know how to do it and what to look for when I review it.
 
-At the product panel, there was a discussion about getting recommended by AI alongside getting found on Google, and about agents becoming users of software themselves. I buy that for work apps, where an agent might already be doing part of the job. I'm less sure I want an agent between me and a gym app I'd use to log a set. Either way, someone still has to work out what people want and whether they'll pay for it.
+The product panel was where I heard "slop grenade." They also talked about something I think is easy to forget. Even if you can build a product quickly, you still have to figure out what people want and what they'll pay for. I'm not sure I buy the idea that agents will become the users of every app. For work apps, sure, I can see it. For an app I use at the gym? I don't really see why I'd want that.
 
-Mariusz Gąsiewski's was my favorite talk. He talked about moving toward projects he believed in over his career, and having to learn again each time. It's easier now to get an answer to "how do I build this?" I don't think that makes technical skill unimportant. It makes it more important to learn quickly and to know when to drop an assumption. And it leaves the harder question right where it was: why am I building this, and who will use it?
+Mariusz Gąsiewski's talk was my favorite. He talked about moving to projects he believed in and learning what he needed for each one. The way I understood it, knowing how to do something still matters, but so does how quickly you can learn it and change your mind when you were wrong. AI makes it easier to answer "How do I build this?" It doesn't answer "Why am I building it?" I can make something that works and still have nobody who wants to use it.
 
-Marijn Markus made the point that checking a false claim takes longer than making one. His argument was that Europe should spend more effort making verified information visible, rather than trying to answer every claim one by one. He also compared the AI boom to the dot-com bubble. People lost money, but the internet didn't go away. I found that a more useful way to talk about a bubble than asking whether AI is going to disappear.
+Marijn Markus talked about misinformation. I agreed with his point that you can't answer every false claim one by one when it takes longer to check one than to make it up. He also compared the AI boom to the dot-com bubble. People lost money, but the internet didn't go away. I think those are separate questions with AI too: whether the money keeps coming in and whether people keep using it.
 
-Daniel Stenberg, who created curl, showed what happens when reports pile up on a maintainer. I liked how plainly he put it. Even a real report still takes someone's time to verify, assess, and fix. It made me think of that five-minute PR again. Who has the five hours?
+Daniel Stenberg, who created curl, was really clear about what happens when a lot of vulnerability reports come in. It's easier to produce a report now. Someone still has to read it, check if it's real, and decide if it needs a fix right away. Even if the reports are good, that's a lot of work for the same people.
 
 ### Day two
 
@@ -103,6 +103,6 @@ Note:
 
 ## What I'm taking home
 
-Next time I try an AI workflow, I want to count how long it takes me to check the output. If I can't explain a decision without asking the model what it did, I probably gave it too much of the job.
+Next time I try an AI workflow, I want to count the time I spend checking the result, not only how fast it gives me an answer. And I want to make the decisions that matter myself, even if AI helps me write the code.
 
 <!-- After Day 2, add one thing you'll actually try and choose photos with alt text. -->
